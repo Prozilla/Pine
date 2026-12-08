@@ -1,6 +1,6 @@
 {
 	"mainClass": "dev.prozilla.pine.examples.audio.Main",
-	"gameName": "Audio Visualizer",
+	"name": "Audio Visualizer",
 	"developer": "Prozilla",
 	"version": "1.0.0.0",
 	"jreVersion": "21",

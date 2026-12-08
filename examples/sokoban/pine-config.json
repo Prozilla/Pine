@@ -1,6 +1,6 @@
 {
 	"mainClass": "dev.prozilla.pine.examples.sokoban.Main",
-	"gameName": "Sokoban",
+	"name": "Sokoban",
 	"developer": "Prozilla",
 	"version": "1.0.0.0",
 	"jreVersion": "21",

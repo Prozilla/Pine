@@ -1,6 +1,6 @@
 {
 	"mainClass": "dev.prozilla.pine.examples.gallery.Main",
-	"gameName": "Gallery",
+	"name": "Gallery",
 	"developer": "Prozilla",
 	"version": "1.0.0.0",
 	"jreVersion": "21",

@@ -1,6 +1,6 @@
 {
 	"mainClass": "dev.prozilla.pine.examples.flappybird.FlappyBird",
-	"gameName": "Flappy Bird",
+	"name": "Flappy Bird",
 	"developer": "Prozilla",
 	"version": "1.0.0.0",
 	"jreVersion": "21",

@@ -20,12 +20,15 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
- * Tool for building games made with the Pine engine.
+ * Tool for building applications made with the Pine engine.
  */
 public class BuildTool {
 	
@@ -41,24 +44,35 @@ public class BuildTool {
 	// Debugging
 	private static final boolean DEBUG_LAUNCH4J = true;
 	private static final boolean DEBUG_NSIS = true;
+	private static final boolean DEBUG_TAR = true;
 	private static final boolean FINALIZE_ONLY = false;
 	
-	private static final Logger logger = new Logger(new StandardOutputLogHandler(), new StandardOutputLogHandler())
+	private static final Logger logger = new Logger(new StandardOutputLogHandler(), new StandardErrorLogHandler())
 		.setPrefix(Logger.formatBadge("build", Ansi.GREEN));
 	
 	public static void main(String[] args) throws Exception {
 		if (args.length == 0) {
-			throw new IllegalArgumentException("Please specify the path to the game directory.");
+			throw new IllegalArgumentException("Please specify the path to the application directory.");
 		}
 		
 		try {
 			run(args);
 		} catch (Exception e) {
 			logger.error("Build failed", e);
+			System.exit(1);
 		}
 	}
 	
 	private static void run(String[] args) throws Exception {
+		// Check platform
+		Platform platform = Platform.get();
+		if (platform == null) {
+			throw new IllegalStateException("Failed to detect platform");
+		}
+		if (platform != Platform.WINDOWS && platform != Platform.LINUX) {
+			throw new UnsupportedOperationException("Unsupported platform: " + platform.getName());
+		}
+		
 		// Check project directory
 		Path projectDir = Paths.get(args[0]).toAbsolutePath().normalize();
 		if (!Files.isDirectory(projectDir)) {
@@ -71,27 +85,40 @@ public class BuildTool {
 		logger.log("Loading configuration file...");
 		Path configPath = projectDir.resolve(CONFIG_NAME);
 		if (!Files.exists(configPath)) {
-			throw new IllegalArgumentException(String.format("Configuration file %s not found.", CONFIG_NAME));
+			throw new IllegalArgumentException(String.format("Configuration file not found: %s", CONFIG_NAME));
 		}
 		ObjectMapper mapper = new ObjectMapper();
-		BuildConfig config = mapper.readValue(configPath.toFile(), BuildConfig.class);
+		BuildConfig config;
+		try {
+			config = mapper.readValue(configPath.toFile(), BuildConfig.class);
+		} catch (Exception e) {
+			throw new RuntimeException(String.format("Failed to read config file: %s", CONFIG_NAME), e);
+		}
 		
 		// Prepare build directory
 		Path buildDir = Files.createDirectories(projectDir.resolve(BUILD_PATH));
 		if (!FINALIZE_ONLY) {
 			prepareBuildDir(buildDir);
 		}
-		Path launch4jDir = Files.createDirectories(buildDir.resolve(LAUNCH4J_TEMP_PATH));
+		Path launch4jDir = buildDir.resolve(LAUNCH4J_TEMP_PATH);
 		Path tempDir = Files.createDirectories(projectDir.resolve(TEMP_PATH));
-
+		
 		if (!FINALIZE_ONLY) {
 			buildShadowJar(projectDir);
 			Path jrePath = downloadAndExtractJRE(config, buildDir);
 			bundleResources(config, projectDir, buildDir);
 			bundleMods(buildDir);
 			
-			Path launch4jConfigPath = generateLaunch4jConfig(config, projectDir, buildDir, jrePath, launch4jDir, tempDir);
-			runLaunch4j(launch4jConfigPath, launch4jDir);
+			if (platform == Platform.WINDOWS) {
+				Path launch4jConfigPath = generateLaunch4jConfig(config, projectDir, buildDir, jrePath, launch4jDir, tempDir);
+				runLaunch4j(launch4jConfigPath, launch4jDir);
+			} else {
+				generateLauncher(config, projectDir, buildDir);
+				
+				if (config.shouldIncludeShortcutScript()) {
+					generateShortcutScript(config, buildDir);
+				}
+			}
 		} else {
 			logger.log("Skipping main build steps");
 		}
@@ -100,11 +127,15 @@ public class BuildTool {
 		logger.logPath(Ansi.green("Build completed in"), buildDir.toAbsolutePath().toString());
 	}
 	
-	private static void prepareBuildDir(Path buildDir) {
+	private static void prepareBuildDir(Path buildDir) throws IOException {
 		logger.log("Clearing build directory...");
 		for (File file : Objects.requireNonNull(buildDir.toFile().listFiles(), "build directory is not a directory")) {
-			if (!file.isDirectory() || !file.getName().equals("jre")) {
-				file.delete();
+			if (file.isDirectory()) {
+				if (!file.getName().equals("jre")) {
+					FileSystem.deleteDirectory(file.toPath());
+				}
+			} else if (!file.delete()) {
+				throw new IOException("Failed to delete file: " + file);
 			}
 		}
 	}
@@ -113,8 +144,8 @@ public class BuildTool {
 		logger.log("Building shadow jar...");
 		
 		GradleConnector connector = GradleConnector.newConnector()
-	        .useGradleUserHomeDir(new File(System.getProperty("user.home"), ".gradle"))
-	        .forProjectDirectory(projectDir.toFile());
+			.useGradleUserHomeDir(new File(System.getProperty("user.home"), ".gradle"))
+			.forProjectDirectory(projectDir.toFile());
 		
 		try (ProjectConnection connection = connector.connect()) {
 			// Run shadowJar task
@@ -133,30 +164,44 @@ public class BuildTool {
 			return null;
 		}
 		
-		logger.log(String.format("Downloading and preparing JRE... (version: %S)", config.getJreVersion()));
+		logger.log(String.format("Downloading and preparing JRE... (version: %s)", config.getJreVersion()));
 		
+		boolean isWindows = Platform.get() == Platform.WINDOWS;
 		String os = Platform.get().getIdentifier();
-		String jreUrl = "https://api.adoptium.net/v3/binary/latest/%s/ga/%s/x64/jre/hotspot/normal/adoptium".formatted(config.getJreVersion(), os);
-		
-		Path tempZip = Files.createTempFile("jre", ".zip");
+		String arch = !isWindows && System.getProperty("os.arch").equals("aarch64") ? "aarch64" : "x64";
+		String jreUrl = "https://api.adoptium.net/v3/binary/latest/%s/ga/%s/%s/jre/hotspot/normal/adoptium".formatted(config.getJreVersion(), os, arch);
 		
 		if (Files.isDirectory(jreOutputDir)) {
-			logger.log(Ansi.green("JRE output directory already exists, skipping download"));
-			return jreOutputDir;
+			if (isJreUpToDate(config, jreOutputDir, isWindows)) {
+				logger.log(Ansi.green("JRE output directory already exists, skipping download"));
+				return jreOutputDir;
+			}
+			
+			FileSystem.deleteDirectory(jreOutputDir);
 		}
 		
-		// Download JRE
-		logger.logf("Downloading JRE from: %s%n(This might take a while)", jreUrl);
+		Path tempArchive = Files.createTempFile("jre", isWindows ? ".zip" : ".tar.gz");
+		
 		try {
-			FileSystem.download(jreUrl, tempZip);
-		} catch (URISyntaxException e) {
-			logger.error("Failed to download JRE", e);
-			return null;
+			// Download JRE
+			logger.logf("Downloading JRE from: %s%n(This might take a while)", jreUrl);
+			try {
+				FileSystem.download(jreUrl, tempArchive);
+			} catch (URISyntaxException e) {
+				throw new RuntimeException("Failed to download JRE", e);
+			}
+			
+			// Extract JRE
+			logger.log("Extracting JRE");
+			if (isWindows) {
+				FileSystem.unzip(tempArchive, jreOutputDir);
+			} else {
+				Files.createDirectories(jreOutputDir);
+				runTar(jreOutputDir, "-xzf", tempArchive.toString(), "-C", jreOutputDir.toString());
+			}
+		} finally {
+			Files.deleteIfExists(tempArchive);
 		}
-		
-		// Extract JRE
-		logger.log("Extracting JRE");
-		FileSystem.unzip(tempZip, jreOutputDir);
 		
 		// Pull contents of JRE directory up and remove JRE directory
 		Path jreDir = Objects.requireNonNull(FileSystem.getSubdirectory(jreOutputDir), "JRE output directory not found");
@@ -165,19 +210,51 @@ public class BuildTool {
 		return jreOutputDir;
 	}
 	
-	private static Path generateLaunch4jConfig(BuildConfig config, Path projectDir, Path buildDir, Path jrePath, Path launch4jDir, Path tempDir) throws IOException {
-		logger.log("Generating Launch4j configuration...");
+	private static boolean isJreUpToDate(BuildConfig config, Path jreDir, boolean isWindows) throws IOException {
+		if (!Files.exists(jreDir.resolve(isWindows ? "bin/java.exe" : "bin/java"))) {
+			return false;
+		}
 		
+		Path releaseFile = jreDir.resolve("release");
+		if (!Files.exists(releaseFile)) {
+			return false;
+		}
+		
+		for (String line : Files.readAllLines(releaseFile)) {
+			if (line.startsWith("JAVA_VERSION=")) {
+				String[] parts = line.substring("JAVA_VERSION=".length()).replace("\"", "").split("[._-]");
+				
+				// Versions up to Java 8 use semver
+				String majorVersion = parts[0].equals("1") && parts.length > 1 ? parts[1] : parts[0];
+				return majorVersion.equals(config.getJreVersion());
+			}
+		}
+		
+		return false;
+	}
+	
+	private static Path resolveJar(BuildConfig config, Path projectDir) {
 		Path jar = projectDir.resolve(config.getJar()).normalize();
 		if (!Files.exists(jar)) {
 			throw new IllegalStateException(String.format("Missing jar file: %s%nMake sure you have the shadowJar plugin installed.%n", jar));
 		}
-		
-		Path icon = buildDir.resolve(config.getIconPath()).normalize();
+		return jar;
+	}
+	
+	private static Path resolveIcon(Path buildDir, String iconPath) {
+		Path icon = buildDir.resolve(iconPath).normalize();
 		if (!Files.exists(icon)) {
 			logger.logPath("File not found", icon.toString());
-			icon = null;
+			return null;
 		}
+		return icon;
+	}
+	
+	private static Path generateLaunch4jConfig(BuildConfig config, Path projectDir, Path buildDir, Path jrePath, Path launch4jDir, Path tempDir) throws IOException {
+		logger.log("Generating Launch4j configuration...");
+		
+		Path jar = resolveJar(config, projectDir);
+		Path icon = resolveIcon(buildDir, config.getIconPath());
 		
 		String fileName = config.getOutputFileName();
 		Path output = buildDir.resolve(fileName).toAbsolutePath();
@@ -213,21 +290,21 @@ public class BuildTool {
 				<headerType>%s</headerType>
 			</launch4jConfig>
 			""".formatted(
-			 jar,
+			jar,
 			config.getMainClass(),
-		    output,
+			output,
 			config.getJreVersion(),
 			jrePath != null ? String.format("<path>%s</path>", buildDir.relativize(jrePath)) : "",
 			icon != null ? String.format("<icon>%s</icon>", icon) : "",
 			config.getDeveloper(),
-			config.getGameName(),
-			config.getGameName(),
+			config.getName(),
+			config.getName(),
 			config.getVersion(),
 			config.getVersion(),
-		    config.getCopyright(),
+			config.getCopyright(),
 			config.getVersion(),
 			config.getVersion(),
-			config.getGameName(),
+			config.getName(),
 			fileName,
 			config.isDebug() ? "console" : "gui"
 		);
@@ -237,6 +314,112 @@ public class BuildTool {
 		Files.writeString(tempDir.resolve("launch4j-config.xml"), launch4jConfig);
 		
 		return launch4jConfigPath;
+	}
+	
+	private static void generateLauncher(BuildConfig config, Path projectDir, Path buildDir) throws IOException {
+		logger.log("Generating launcher...");
+		
+		Path jar = resolveJar(config, projectDir);
+		String jarName = config.getFileName("jar");
+		Files.copy(jar, buildDir.resolve(jarName), StandardCopyOption.REPLACE_EXISTING);
+		
+		String launcherScript = """
+			#!/bin/sh
+			cd "$(dirname "$(readlink -f "$0")")" || exit 1
+			
+			NAME='%s'
+			MIN_JAVA='%s'
+			
+			# The app is usually started from a menu, so errors are also shown in a dialog if possible
+			show_error() {
+				echo "$1" >&2
+				if command -v zenity >/dev/null 2>&1; then
+					zenity --error --title="$NAME" --text="$1" 2>/dev/null
+				elif command -v kdialog >/dev/null 2>&1; then
+					kdialog --title "$NAME" --error "$1" 2>/dev/null
+				fi
+			}
+			
+			is_number() {
+				case "$1" in
+					''|*[!0-9]*) return 1 ;;
+				esac
+			}
+			
+			# Prints the major version of a version string, for example 21 for 21.0.5 and 8 for 1.8.0_402
+			major_version() {
+				set -- $(echo "$1" | tr '._-' '   ')
+				if [ "$1" = 1 ]; then echo "$2"; else echo "$1"; fi
+			}
+			
+			if [ -x jre/bin/java ]; then
+				JAVA=jre/bin/java
+			elif command -v java >/dev/null 2>&1; then
+				JAVA=java
+			
+				MAJOR=$(major_version "$(java -version 2>&1 | grep ' version "' | head -n 1 | cut -d'"' -f2)")
+				if is_number "$MAJOR" && is_number "$MIN_JAVA" && [ "$MAJOR" -lt "$MIN_JAVA" ]; then
+					show_error "$NAME requires Java $MIN_JAVA or newer, but Java $MAJOR was found."
+					exit 1
+				fi
+			else
+				show_error "$NAME requires Java $MIN_JAVA or newer, but no Java installation was found."
+				exit 1
+			fi
+			
+			exec "$JAVA" -cp "%s" %s "$@"
+			""".formatted(
+			config.getName().replace("'", "'\\''"),
+			config.getJreVersion(),
+			jarName,
+			config.getMainClass()
+		);
+		
+		writeExecutable(buildDir.resolve(config.getOutputFileName()), launcherScript);
+	}
+	
+	private static void generateShortcutScript(BuildConfig config, Path buildDir) throws IOException {
+		logger.log("Generating shortcut script...");
+		
+		Path icon = resolveIcon(buildDir, config.getLinuxIconPath());
+		
+		String shortcutScript = """
+			#!/bin/sh
+			DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+			FILE="${XDG_DATA_HOME:-$HOME/.local/share}/applications/%s"
+			
+			if [ "$1" = "--uninstall" ]; then
+				rm -f "$FILE"
+				exit 0
+			fi
+			
+			mkdir -p "$(dirname "$FILE")" || exit 1
+			sed "s|@DIR@|$DIR|g" > "$FILE" <<'EOF'
+			[Desktop Entry]
+			Type=Application
+			Name=%s
+			Exec="@DIR@/%s"
+			Path=@DIR@
+			%s
+			Terminal=%s
+			EOF
+			""".formatted(
+			config.getFileName("desktop"),
+			config.getName(),
+			config.getOutputFileName(),
+			icon != null ? String.format("Icon=@DIR@/%s", buildDir.relativize(icon)) : "",
+			config.isDebug()
+		);
+		
+		writeExecutable(buildDir.resolve(config.getShortcutScriptName()), shortcutScript);
+	}
+	
+	private static void writeExecutable(Path path, String content) throws IOException {
+		Files.writeString(path, content);
+		
+		if (!path.toFile().setExecutable(true, false)) {
+			logger.error("Failed to make file executable");
+		}
 	}
 	
 	private static void bundleResources(BuildConfig config, Path projectDir, Path buildDir) throws IOException {
@@ -276,8 +459,7 @@ public class BuildTool {
 				launch4jDir,
 				"Launch4j",
 				DEBUG_LAUNCH4J,
-				configPath.toString(),
-				DEBUG_LAUNCH4J ? "--l4j-debug-all" : ""
+				DEBUG_LAUNCH4J ? new String[] { configPath.toString(), "--l4j-debug-all" } : new String[] { configPath.toString() }
 			);
 		} catch (Exception e) {
 			throw new RuntimeException("Failed to create executable", e);
@@ -287,12 +469,19 @@ public class BuildTool {
 	private static void finalizeBuild(BuildConfig config, Path buildDir, Path launch4jDir, Path tempDir) throws IOException {
 		logger.log("Finalizing build...");
 		
-		FileSystem.deleteDirectory(launch4jDir);
+		FileSystem.deleteDirectoryIfExists(launch4jDir);
 		Files.writeString(buildDir.resolve("version.txt"), config.getVersion());
 		
-		if (config.shouldIncludeZip() && (!FINALIZE_ONLY || !Files.exists(buildDir.resolve(config.getZipFileName())))) {
-			logger.log("Creating ZIP...");
-			FileSystem.zip(buildDir, config.getZipFileName());
+		boolean isWindows = Platform.get() == Platform.WINDOWS;
+		String archiveName = isWindows ? config.getZipFileName() : config.getTarFileName();
+		if (config.shouldIncludeZip() && (!FINALIZE_ONLY || !Files.exists(buildDir.resolve(archiveName)))) {
+			if (isWindows) {
+				logger.log("Creating ZIP...");
+				FileSystem.zip(buildDir, archiveName);
+			} else {
+				logger.log("Creating TAR.GZ...");
+				createTarGz(buildDir, tempDir, archiveName);
+			}
 		}
 		
 		if (config.shouldIncludeInstaller()) {
@@ -301,6 +490,17 @@ public class BuildTool {
 			runNSIS(nsisScriptPath, nsisDir);
 			FileSystem.deleteDirectory(nsisDir);
 		}
+	}
+	
+	private static void createTarGz(Path sourceDir, Path tempDir, String fileName) throws IOException {
+		// Create the archive outside the source directory, so that it does not end up inside itself
+		Path tempArchive = tempDir.resolve(fileName);
+		runTar(sourceDir, "-czf", tempArchive.toAbsolutePath().toString(), "-C", sourceDir.toAbsolutePath().toString(), ".");
+		Files.move(tempArchive, sourceDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
+	}
+	
+	private static void runTar(Path workingDir, String... arguments) throws IOException {
+		runProcess("tar", workingDir, "tar", DEBUG_TAR, arguments);
 	}
 	
 	private static Path generateNSISScript(BuildConfig config, Path buildDir, Path nsisDir, Path tempDir) throws IOException {
@@ -358,7 +558,7 @@ public class BuildTool {
 		; Pages
 		
 		Page custom MaintenancePage MaintenanceLeave
-        !insertmacro MUI_PAGE_COMPONENTS
+		!insertmacro MUI_PAGE_COMPONENTS
 		!define MUI_PAGE_CUSTOMFUNCTION_PRE DirectoryPre
 		!insertmacro MUI_PAGE_DIRECTORY
 		!insertmacro MUI_PAGE_INSTFILES
@@ -510,11 +710,11 @@ public class BuildTool {
 		; Component descriptions
 		
 		!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-		    !insertmacro MUI_DESCRIPTION_TEXT ${SecStartMenu} "Create a Start Menu shortcut"
-		    !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "Create a Desktop shortcut"
+			!insertmacro MUI_DESCRIPTION_TEXT ${SecStartMenu} "Create a Start Menu shortcut"
+			!insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "Create a Desktop shortcut"
 		!insertmacro MUI_FUNCTION_DESCRIPTION_END
 		""".formatted(
-			config.getGameName(),
+			config.getName(),
 			config.getVersion(),
 			Path.of(config.getZipFileName()),
 			config.getOutputFileName(),
@@ -547,7 +747,7 @@ public class BuildTool {
 				scriptPath.toAbsolutePath().toString()
 			);
 		} catch (Exception e) {
-			logger.error("Failed to create installer", e);
+			throw new RuntimeException("Failed to create installer", e);
 		}
 	}
 	
@@ -578,9 +778,13 @@ public class BuildTool {
 			logger.error("Failed to make file executable");
 		}
 		
+		runProcess(executable.toAbsolutePath().toString(), workingDir, label, debug, arguments);
+	}
+	
+	private static void runProcess(String executable, Path workingDir, String label, boolean debug, String... arguments) throws IOException {
 		// Create command with arguments
 		String[] command = new String[arguments.length + 1];
-		command[0] = executable.toAbsolutePath().toString();
+		command[0] = executable;
 		System.arraycopy(arguments, 0, command, 1, arguments.length);
 		
 		// Run executable
@@ -588,18 +792,22 @@ public class BuildTool {
 			.command(command)
 			.directory(workingDir.toFile())
 			.redirectErrorStream(true);
-
+		
 		Process process = processBuilder.start();
 		
 		// Read output
 		Logger processLogger = new Logger(new StandardOutputLogHandler(), new StandardErrorLogHandler())
 			.setPrefix(Logger.formatBadge(label, Ansi.PURPLE));
+		List<String> output = new ArrayList<>();
 		
-		if (debug) {
-			try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-				String line;
-				while ((line = reader.readLine()) != null) {
-					processLogger.log(line.replaceAll(String.format("^%s: ", label.toLowerCase()), ""));
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+			String line;
+			while ((line = reader.readLine()) != null) {
+				line = line.replaceAll(String.format("^%s: ", label.toLowerCase()), "");
+				output.add(line);
+				
+				if (debug) {
+					processLogger.log(line);
 				}
 			}
 		}
@@ -608,6 +816,12 @@ public class BuildTool {
 		try {
 			int code = process.waitFor();
 			if (code != 0) {
+				// Show the output of a failed process, even if it was not being logged
+				if (!debug) {
+					for (String line : output) {
+						processLogger.log(line);
+					}
+				}
 				throw new RuntimeException("Process exited with code " + code);
 			}
 		} catch (InterruptedException e) {
@@ -619,13 +833,14 @@ public class BuildTool {
 	public static class BuildConfig {
 		
 		public String mainClass;
-		public String gameName;
+		public String name;
 		public String developer;
 		public String version;
 		public String jreVersion;
 		public boolean includeJre = true;
 		public String jar;
 		public String iconPath;
+		public String linuxIconPath;
 		public boolean debug = false;
 		public String resourcesPath;
 		public boolean includeZip = true;
@@ -635,8 +850,8 @@ public class BuildTool {
 			return Objects.requireNonNullElse(mainClass, "Main");
 		}
 		
-		public String getGameName() {
-			return Objects.requireNonNullElse(gameName, "Game");
+		public String getName() {
+			return Objects.requireNonNullElse(name, "App");
 		}
 		
 		public String getDeveloper() {
@@ -656,11 +871,15 @@ public class BuildTool {
 		}
 		
 		public String getJar() {
-			return Objects.requireNonNullElse(jar, "build/libs/game-1.0-SNAPSHOT-all.jar");
+			return Objects.requireNonNullElse(jar, "build/libs/app-1.0-SNAPSHOT-all.jar");
 		}
 		
 		public String getIconPath() {
 			return Objects.requireNonNullElse(iconPath, "resources/icon.ico");
+		}
+		
+		public String getLinuxIconPath() {
+			return Objects.requireNonNullElse(linuxIconPath, "resources/icon.png");
 		}
 		
 		public boolean isDebug() {
@@ -670,21 +889,29 @@ public class BuildTool {
 		public String getResourcesPath() {
 			return Objects.requireNonNullElse(resourcesPath, "src/main/resources");
 		}
-	
+		
 		public boolean shouldIncludeZip() {
 			return includeZip || shouldIncludeInstaller();
 		}
 		
 		public String getOutputFileName() {
-			return getFileName("exe");
+			return getFileName(Platform.get() == Platform.WINDOWS ? "exe" : "sh");
 		}
 		
 		public String getZipFileName() {
 			return getFileName("zip");
 		}
 		
+		public String getTarFileName() {
+			return getFileName("tar.gz");
+		}
+		
 		public String getInstallerName() {
 			return getFileName("-installer", "exe");
+		}
+		
+		public String getShortcutScriptName() {
+			return getFileName("-shortcut", "sh");
 		}
 		
 		public String getFileName(String extension) {
@@ -692,11 +919,15 @@ public class BuildTool {
 		}
 		
 		public String getFileName(String suffix, String extension) {
-			return String.format("%s%s.%s", getGameName().replaceAll("\\s+", ""), suffix, extension);
+			return String.format("%s%s.%s", getName().replaceAll("\\s+", ""), suffix, extension);
 		}
 		
 		public boolean shouldIncludeInstaller() {
 			return includeInstaller && Platform.get() == Platform.WINDOWS;
+		}
+		
+		public boolean shouldIncludeShortcutScript() {
+			return includeInstaller && Platform.get() == Platform.LINUX;
 		}
 		
 		public String getCopyright() {
@@ -705,4 +936,3 @@ public class BuildTool {
 		
 	}
 }
-

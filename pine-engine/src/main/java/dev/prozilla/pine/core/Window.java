@@ -307,7 +307,7 @@ public class Window implements Initializable, Destructible, Printable {
 	}
 	
 	private void updateIcon(String[] imagePaths) {
-		if (!isInitialized) {
+		if (!isInitialized || Platform.get() != Platform.WINDOWS) {
 			return;
 		}
 		
