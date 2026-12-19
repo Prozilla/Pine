@@ -8,6 +8,8 @@ import dev.prozilla.pine.common.math.vector.Anchor;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.system.Color;
 import dev.prozilla.pine.core.component.ui.LayoutNode;
+import dev.prozilla.pine.core.component.ui.Node;
+import dev.prozilla.pine.core.component.ui.NodeEvent;
 import dev.prozilla.pine.core.component.ui.TextInputNode;
 import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.entity.prefab.ui.LayoutPrefab;
@@ -16,7 +18,6 @@ import dev.prozilla.pine.core.entity.prefab.ui.TextInputPrefab;
 import dev.prozilla.pine.core.entity.prefab.ui.TextPrefab;
 import dev.prozilla.pine.examples.flappybird.EntityTag;
 import dev.prozilla.pine.examples.flappybird.GameManager;
-import dev.prozilla.pine.examples.flappybird.component.SettingsData;
 
 public class SettingsPrefab extends LayoutPrefab {
 	
@@ -75,7 +76,10 @@ public class SettingsPrefab extends LayoutPrefab {
 		super.apply(entity);
 		
 		TextInputNode seedInput = entity.getChild(1).getLastChild().getComponent(TextInputNode.class);
-		entity.addComponent(new SettingsData(seedInput));
+		seedInput.getComponent(Node.class).addListener(NodeEvent.Type.INPUT, (event) -> {
+			entity.getLocalStorage().setItem("seed", seedInput.getText());
+			GameManager.instance.seed = Integer.parseInt(seedInput.getText());
+		});
 	}
 	
 }

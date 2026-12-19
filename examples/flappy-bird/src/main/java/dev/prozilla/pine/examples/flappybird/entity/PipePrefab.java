@@ -1,11 +1,9 @@
 package dev.prozilla.pine.examples.flappybird.entity;
 
-import dev.prozilla.pine.common.math.vector.Vector2f;
-import dev.prozilla.pine.core.component.physics.collision.RectCollider;
 import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.entity.prefab.sprite.SpritePrefab;
 import dev.prozilla.pine.core.scene.Scene;
-import dev.prozilla.pine.examples.flappybird.component.PipeData;
+import dev.prozilla.pine.examples.flappybird.component.PipeScript;
 
 public class PipePrefab extends SpritePrefab {
 	
@@ -29,8 +27,6 @@ public class PipePrefab extends SpritePrefab {
 	protected void apply(Entity entity) {
 		super.apply(entity);
 		
-		RectCollider collider = entity.addComponent(new RectCollider(new Vector2f(PipeData.WIDTH, PipeData.HEIGHT)));
-		
-		entity.addComponent(new PipeData(top, collider));
+		entity.addComponent(new PipeScript(top));
 	}
 }

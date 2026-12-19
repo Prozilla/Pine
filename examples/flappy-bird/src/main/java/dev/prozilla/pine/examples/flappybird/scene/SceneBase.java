@@ -6,9 +6,8 @@ import dev.prozilla.pine.common.system.Color;
 import dev.prozilla.pine.core.scene.Scene;
 import dev.prozilla.pine.examples.flappybird.FlappyBird;
 import dev.prozilla.pine.examples.flappybird.GameManager;
-import dev.prozilla.pine.examples.flappybird.component.BackgroundData;
+import dev.prozilla.pine.examples.flappybird.component.BackgroundScript;
 import dev.prozilla.pine.examples.flappybird.entity.BackgroundPrefab;
-import dev.prozilla.pine.examples.flappybird.system.background.BackgroundInitializer;
 
 public abstract class SceneBase extends Scene {
 	
@@ -27,11 +26,8 @@ public abstract class SceneBase extends Scene {
 		// Create prefabs
 		BackgroundPrefab backgroundPrefab = new BackgroundPrefab();
 		
-		// Add systems
-		addSystem(new BackgroundInitializer());
-		
 		// Fill screen with background sprites
-		int backgroundCount = Math.round((float)FlappyBird.WIDTH / BackgroundData.WIDTH + 0.5f) + 1;
+		int backgroundCount = Math.round((float)FlappyBird.WIDTH / BackgroundScript.WIDTH + 0.5f) + 1;
 		for (int i = 0; i < backgroundCount; i++) {
 			addEntity(backgroundPrefab.instantiate(this, i));
 		}

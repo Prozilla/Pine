@@ -107,4 +107,15 @@ public final class ListUtils {
 		return list == null || list.isEmpty();
 	}
 	
+	/**
+	 * Returns the size of the given list or {@code 0} if the list is {@code null}.
+	 * @param list The list
+	 * @return The size of the given list or {@code 0} if the list is {@code null}.
+	 * @param <E> The type of elements in the list
+	 */
+	public static <E> int sizeOf(Collection<E> list) {
+		return list != null ? list.size() : 0;
+	}
+	
+	
 }

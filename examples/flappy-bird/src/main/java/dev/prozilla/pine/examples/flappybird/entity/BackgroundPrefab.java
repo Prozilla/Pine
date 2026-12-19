@@ -6,7 +6,7 @@ import dev.prozilla.pine.common.math.vector.Vector2f;
 import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.entity.prefab.sprite.SpritePrefab;
 import dev.prozilla.pine.core.scene.Scene;
-import dev.prozilla.pine.examples.flappybird.component.BackgroundData;
+import dev.prozilla.pine.examples.flappybird.component.BackgroundScript;
 
 public class BackgroundPrefab extends SpritePrefab {
 	
@@ -33,6 +33,6 @@ public class BackgroundPrefab extends SpritePrefab {
 	protected void apply(Entity entity) {
 		super.apply(entity);
 		
-		entity.addComponent(new BackgroundData(index));
+		entity.addComponent(new BackgroundScript(index));
 	}
 }

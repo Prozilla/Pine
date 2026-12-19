@@ -4,6 +4,8 @@ import dev.prozilla.pine.common.math.vector.Vector3f;
 import dev.prozilla.pine.common.property.adaptive.AdaptiveVector3fProperty;
 import dev.prozilla.pine.common.property.vector.Vector3fProperty;
 import dev.prozilla.pine.common.util.checks.Checks;
+import dev.prozilla.pine.common.util.function.mapper.Mapper;
+import dev.prozilla.pine.core.component.Component;
 import dev.prozilla.pine.core.component.Transform;
 import dev.prozilla.pine.core.component.animation.AnimationData;
 import dev.prozilla.pine.core.component.driver.TransformDriver;
@@ -13,6 +15,7 @@ import dev.prozilla.pine.core.scene.Scene;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Abstract class representing a prefab for creating entities with predefined components and values.
@@ -24,6 +27,7 @@ public class Prefab {
 	protected String tag;
 	protected boolean isActive = true;
 	protected final List<Prefab> children;
+	protected final List<Mapper<Entity, Component>> componentFactories;
 	
 	protected AdaptiveVector3fProperty positionProperty;
 	protected AdaptiveVector3fProperty rotationProperty;
@@ -32,6 +36,7 @@ public class Prefab {
 	
 	public Prefab() {
 		children = new ArrayList<>();
+		componentFactories = new ArrayList<>();
 		positionProperty = AdaptiveVector3fProperty.adapt(new Vector3f());
 		rotationProperty = AdaptiveVector3fProperty.adapt(new Vector3f());
 		scaleProperty = AdaptiveVector3fProperty.adapt(Vector3f.one());
@@ -58,6 +63,10 @@ public class Prefab {
 		isActive = active;
 	}
 	
+	public int getChildCount() {
+		return children.size();
+	}
+	
 	public List<Prefab> getChildren() {
 		return children;
 	}
@@ -75,8 +84,30 @@ public class Prefab {
 		children.add(child);
 	}
 	
-	public void removeChild(Prefab child) {
-		children.remove(child);
+	public boolean removeChild(Prefab child) {
+		return children.remove(child);
+	}
+	
+	public int getComponentCount() {
+		return componentFactories.size();
+	}
+	
+	public List<Mapper<Entity, Component>> getComponents() {
+		return componentFactories;
+	}
+	
+	public Mapper<Entity, Component> addComponent(Supplier<Component> componentFactory) {
+		return addComponent((entity) -> componentFactory.get());
+	}
+	
+	public Mapper<Entity, Component> addComponent(Mapper<Entity, Component> componentFactory) {
+		Checks.isNotNull(componentFactory, "componentFactory");
+		componentFactories.add(componentFactory);
+		return componentFactory;
+	}
+	
+	public boolean removeComponent(Mapper<Entity, Component> componentFactory) {
+		return componentFactories.remove(componentFactory);
 	}
 	
 	public Vector3f getPosition() {
@@ -223,8 +254,12 @@ public class Prefab {
 			}
 		}
 		
-		for (Prefab child : children) {
+		for (Prefab child : getChildren()) {
 			entity.addChild(child);
+		}
+		
+		for (Mapper<Entity, Component> componentFactory : getComponents()) {
+			entity.addComponent(componentFactory.map(entity));
 		}
 	}
 	

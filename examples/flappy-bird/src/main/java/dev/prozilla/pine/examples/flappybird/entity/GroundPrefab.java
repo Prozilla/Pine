@@ -5,7 +5,7 @@ import dev.prozilla.pine.common.asset.pool.AssetPools;
 import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.entity.prefab.sprite.SpritePrefab;
 import dev.prozilla.pine.core.scene.Scene;
-import dev.prozilla.pine.examples.flappybird.component.GroundData;
+import dev.prozilla.pine.examples.flappybird.component.GroundScript;
 
 public class GroundPrefab extends SpritePrefab {
 	
@@ -31,7 +31,7 @@ public class GroundPrefab extends SpritePrefab {
 	protected void apply(Entity entity) {
 		super.apply(entity);
 		
-		entity.addComponent(new GroundData(index));
+		entity.addComponent(new GroundScript(index));
 	}
 }
 

@@ -14,22 +14,14 @@ import dev.prozilla.pine.core.state.input.gamepad.GamepadButton;
 import dev.prozilla.pine.core.storage.LocalStorage;
 import dev.prozilla.pine.examples.flappybird.FlappyBird;
 import dev.prozilla.pine.examples.flappybird.GameManager;
-import dev.prozilla.pine.examples.flappybird.component.BackgroundData;
-import dev.prozilla.pine.examples.flappybird.component.PlayerData;
+import dev.prozilla.pine.examples.flappybird.component.BackgroundScript;
+import dev.prozilla.pine.examples.flappybird.component.PipesScript;
+import dev.prozilla.pine.examples.flappybird.component.PlayerScript;
 import dev.prozilla.pine.examples.flappybird.controller.GameOverController;
 import dev.prozilla.pine.examples.flappybird.entity.GroundPrefab;
 import dev.prozilla.pine.examples.flappybird.entity.PipesPrefab;
 import dev.prozilla.pine.examples.flappybird.entity.PlayerPrefab;
 import dev.prozilla.pine.examples.flappybird.entity.ScorePrefab;
-import dev.prozilla.pine.examples.flappybird.system.background.BackgroundMover;
-import dev.prozilla.pine.examples.flappybird.system.ground.GroundInitializer;
-import dev.prozilla.pine.examples.flappybird.system.ground.GroundMover;
-import dev.prozilla.pine.examples.flappybird.system.obstacle.PipeInitializer;
-import dev.prozilla.pine.examples.flappybird.system.obstacle.PipesInitializer;
-import dev.prozilla.pine.examples.flappybird.system.obstacle.PipesMover;
-import dev.prozilla.pine.examples.flappybird.system.player.PlayerInitializer;
-import dev.prozilla.pine.examples.flappybird.system.player.PlayerInputHandler;
-import dev.prozilla.pine.examples.flappybird.system.player.PlayerMover;
 
 public class GameScene extends SceneBase {
 	
@@ -46,7 +38,7 @@ public class GameScene extends SceneBase {
 	// Entities
 	private Entity obstacles;
 	public Entity player;
-	public PlayerData playerData;
+	public PlayerScript playerScript;
 	public Entity gameOverMenu;
 	
 	// Data
@@ -70,17 +62,6 @@ public class GameScene extends SceneBase {
 		GroundPrefab groundPrefab = new GroundPrefab();
 		pipesPrefab = new PipesPrefab();
 		
-		// Add systems
-		addSystem(new PlayerInitializer());
-		addSystem(new PlayerInputHandler());
-		addSystem(new PlayerMover());
-		addSystem(new BackgroundMover());
-		addSystem(new PipeInitializer());
-		addSystem(new PipesInitializer());
-		addSystem(new PipesMover());
-		addSystem(new GroundInitializer());
-		addSystem(new GroundMover());
-		
 //		if (Application.isDevMode()) {
 //			addSystem(new ColliderRenderSystem());
 //		}
@@ -89,14 +70,14 @@ public class GameScene extends SceneBase {
 		obstacles = addEntity(new Entity(this));
 		
 		// Create ground objects
-		int groundCount = Math.round((float)FlappyBird.WIDTH / BackgroundData.WIDTH + 0.5f) + 1;
+		int groundCount = Math.round((float)FlappyBird.WIDTH / BackgroundScript.WIDTH + 0.5f) + 1;
 		for (int i = 0; i < groundCount; i++) {
 			addEntity(groundPrefab.instantiate(this, i));
 		}
 		
 		// Create player object
 		player = addEntity(playerPrefab);
-		playerData = player.getComponent(PlayerData.class);
+		playerScript = player.getComponent(PlayerScript.class);
 		
 		// Create user interface
 		Entity nodeRoot = addEntity(new NodeRootPrefab());
@@ -153,7 +134,7 @@ public class GameScene extends SceneBase {
 	public void endGame() {
 		getInput().showCursor();
 		gameOver = true;
-		playerData.resetVelocity();
+		playerScript.resetVelocity();
 		
 		LocalStorage localStorage = getLocalStorage();
 		if (localStorage.getInt("highscore", 0) < playerScore) {
@@ -165,8 +146,8 @@ public class GameScene extends SceneBase {
 	public void setSeed(long seed) {
 		logger.log("Setting seed to: " + seed);
 		obstacleSpawnDelay.setSeed(seed);
-		PipesInitializer.gapProperty.setSeed(seed);
-		PipesInitializer.heightProperty.setSeed(seed);
+		PipesScript.gapProperty.setSeed(seed);
+		PipesScript.heightProperty.setSeed(seed);
 	}
 	
 }

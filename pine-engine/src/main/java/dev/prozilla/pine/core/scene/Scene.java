@@ -42,6 +42,10 @@ import dev.prozilla.pine.core.system.standard.mesh.QuadRenderSystem;
 import dev.prozilla.pine.core.system.standard.particle.ParticleFlowUpdater;
 import dev.prozilla.pine.core.system.standard.particle.ParticleInitializer;
 import dev.prozilla.pine.core.system.standard.particle.ParticleUpdater;
+import dev.prozilla.pine.core.system.standard.script.ScriptInitializer;
+import dev.prozilla.pine.core.system.standard.script.ScriptInputHandler;
+import dev.prozilla.pine.core.system.standard.script.ScriptRenderSystem;
+import dev.prozilla.pine.core.system.standard.script.ScriptUpdater;
 import dev.prozilla.pine.core.system.standard.sprite.GridInitializer;
 import dev.prozilla.pine.core.system.standard.sprite.GridInputHandler;
 import dev.prozilla.pine.core.system.standard.sprite.MultiTileInitializer;
@@ -318,6 +322,12 @@ public class Scene implements Initializable, InputHandler, Updatable, Renderable
 		// Lighting
 		sunLightCollector = new SunLightCollector();
 		initialSystems.add(sunLightCollector);
+		
+		// Scripts
+		initialSystems.add(new ScriptInitializer());
+		initialSystems.add(new ScriptUpdater());
+		initialSystems.add(new ScriptInputHandler());
+		initialSystems.add(new ScriptRenderSystem());
 	}
 	
 	/**

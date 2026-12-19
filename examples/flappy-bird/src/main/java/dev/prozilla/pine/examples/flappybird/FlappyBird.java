@@ -6,7 +6,7 @@ import dev.prozilla.pine.common.asset.pool.AssetPools;
 import dev.prozilla.pine.core.Application;
 import dev.prozilla.pine.core.ApplicationBuilder;
 import dev.prozilla.pine.core.scene.Scene;
-import dev.prozilla.pine.examples.flappybird.component.BackgroundData;
+import dev.prozilla.pine.examples.flappybird.component.BackgroundScript;
 import dev.prozilla.pine.examples.flappybird.scene.GameScene;
 import dev.prozilla.pine.examples.flappybird.scene.MenuScene;
 
@@ -18,8 +18,8 @@ public class FlappyBird {
 	
 	// Constants
 	public static final String TITLE = "Flappy Bird";
-	public static final int WIDTH = BackgroundData.WIDTH * 3;
-	public static final int HEIGHT = BackgroundData.HEIGHT;
+	public static final int WIDTH = BackgroundScript.WIDTH * 3;
+	public static final int HEIGHT = BackgroundScript.HEIGHT;
 	
 	public static ApplicationBuilder getApplication() {
 		ApplicationBuilder flappyBird = new ApplicationBuilder();
