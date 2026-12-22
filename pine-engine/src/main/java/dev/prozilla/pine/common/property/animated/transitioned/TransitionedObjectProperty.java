@@ -22,8 +22,14 @@ public abstract class TransitionedObjectProperty<T> extends AnimatedObjectProper
 		start = hasFinished() ? end : computeStartValue();
 		end = targetValue;
 		
+		handleTransitionStart();
 		restart();
 	}
+	
+	/**
+	 * Called when a transition is started.
+	 */
+	protected void handleTransitionStart() {}
 	
 	protected T computeStartValue() {
 		return getValue();

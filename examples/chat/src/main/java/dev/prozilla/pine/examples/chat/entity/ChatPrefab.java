@@ -4,7 +4,6 @@ import dev.prozilla.pine.common.asset.text.Font;
 import dev.prozilla.pine.common.math.dimension.Dimension;
 import dev.prozilla.pine.common.math.dimension.DualDimension;
 import dev.prozilla.pine.common.math.vector.Alignment;
-import dev.prozilla.pine.common.math.vector.Anchor;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.property.bindable.BindableStringProperty;
 import dev.prozilla.pine.common.property.bindable.SimpleBindableStringProperty;
@@ -26,7 +25,7 @@ public class ChatPrefab extends LayoutPrefab {
 		
 		setGap(new Dimension(8));
 		setDirection(Direction.DOWN);
-		setAnchor(Anchor.CENTER);
+		center();
 	}
 	
 	@Override

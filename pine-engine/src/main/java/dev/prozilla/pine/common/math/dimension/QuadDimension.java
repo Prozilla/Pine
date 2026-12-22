@@ -1,7 +1,10 @@
 package dev.prozilla.pine.common.math.dimension;
 
+import dev.prozilla.pine.common.util.checks.Checks;
 import dev.prozilla.pine.core.component.ui.Node;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Objects;
 
 /**
  * Represents four dimensions (X, Y, Z and W) for a UI element. Each dimension is defined using a {@link DimensionBase}.
@@ -52,43 +55,72 @@ public class QuadDimension extends DualDimension {
 		this.w = w;
 	}
 	
-	@Override
-	public void set(int xyzw) {
-		set(new Dimension(xyzw));
+	public DimensionBase getZ() {
+		return z;
+	}
+	
+	public DimensionBase getW() {
+		return w;
 	}
 	
 	@Override
-	public void set(DimensionBase xyzw) {
-		set(xyzw, xyzw);
+	public QuadDimension set(int xyzw) {
+		return set(new Dimension(xyzw));
 	}
 	
 	@Override
-	public void set(int xz, int yw) {
-		set(new Dimension(xz), new Dimension(yw));
+	public QuadDimension set(DimensionBase xyzw) {
+		return set(xyzw, xyzw);
 	}
 	
 	@Override
-	public void set(DimensionBase xz, DimensionBase yw) {
-		set(xz, yw, xz, yw);
+	public QuadDimension set(int xz, int yw) {
+		return set(new Dimension(xz), new Dimension(yw));
 	}
 	
-	public void set(int x, int y, int z, int w) {
-		set(new Dimension(x), new Dimension(y), new Dimension(z), new Dimension(w));
+	@Override
+	public QuadDimension set(DimensionBase xz, DimensionBase yw) {
+		return set(xz, yw, xz, yw);
 	}
 	
-	public void set(DimensionBase x, DimensionBase y, DimensionBase z, DimensionBase w) {
-		if (!x.equals(this.x)) {
-			this.x = x;
-		}
-		if (!y.equals(this.y)) {
-			this.y = y;
-		}
+	public QuadDimension set(int x, int y, int z, int w) {
+		return set(new Dimension(x), new Dimension(y), new Dimension(z), new Dimension(w));
+	}
+	
+	public QuadDimension set(DimensionBase x, DimensionBase y, DimensionBase z, DimensionBase w) {
+		setX(x);
+		setY(y);
+		setZ(z);
+		setW(w);
+		return this;
+	}
+	
+	@Override
+	public QuadDimension setX(DimensionBase x) {
+		super.setX(x);
+		return this;
+	}
+	
+	@Override
+	public QuadDimension setY(DimensionBase y) {
+		super.setY(y);
+		return this;
+	}
+	
+	public QuadDimension setZ(DimensionBase z) {
+		Checks.isNotNull(z, "z");
 		if (!z.equals(this.z)) {
 			this.z = z;
 		}
+		return this;
+	}
+	
+	public QuadDimension setW(DimensionBase w) {
+		Checks.isNotNull(w, "w");
 		if (!w.equals(this.w)) {
 			this.w = w;
 		}
+		return this;
 	}
 	
 	/**
@@ -130,7 +162,116 @@ public class QuadDimension extends DualDimension {
 	}
 	
 	@Override
-	public @NotNull String toString() {
-		return String.format("(%s,%s,%s,%s)", x, y, z, w);
+	public boolean equals(Object object) {
+		return object == this || (object instanceof QuadDimension quadDimension && equals(quadDimension));
 	}
+	
+	@Override
+	public boolean equals(DualDimension dualDimension) {
+		return dualDimension == this || (dualDimension instanceof QuadDimension quadDimension && equals(quadDimension));
+	}
+	
+	public boolean equals(QuadDimension quadDimension) {
+		return quadDimension != null && Objects.equals(quadDimension.x, this.x) && Objects.equals(quadDimension.y, this.y)
+			&& Objects.equals(quadDimension.z, this.z) && Objects.equals(quadDimension.w, this.w);
+	}
+	
+	@Override
+	public int hashCode() {
+		return Objects.hash(x, y, z, w);
+	}
+	
+	@Override
+	public @NotNull String toString() {
+		return String.format("%s %s %s %s", y, z, w, x);
+	}
+	
+	public static QuadDimension zero() {
+		return new QuadDimension(0);
+	}
+	
+	public static QuadDimension auto() {
+		return new QuadDimension(Dimension.auto());
+	}
+	
+	public static QuadDimension top() {
+		return top(Dimension.zero());
+	}
+	
+	public static QuadDimension top(DimensionBase inset) {
+		return new QuadDimension(Dimension.auto(), inset, Dimension.auto(), Dimension.auto());
+	}
+	
+	public static QuadDimension bottom() {
+		return bottom(Dimension.zero());
+	}
+	
+	public static QuadDimension bottom(DimensionBase inset) {
+		return new QuadDimension(Dimension.auto(), Dimension.auto(), Dimension.auto(), inset);
+	}
+	
+	public static QuadDimension left() {
+		return left(Dimension.zero());
+	}
+	
+	public static QuadDimension left(DimensionBase inset) {
+		return new QuadDimension(inset, Dimension.auto(), Dimension.auto(), Dimension.auto());
+	}
+	
+	public static QuadDimension right() {
+		return right(Dimension.zero());
+	}
+	
+	public static QuadDimension right(DimensionBase inset) {
+		return new QuadDimension(Dimension.auto(), Dimension.auto(), inset, Dimension.auto());
+	}
+	
+	public static QuadDimension topLeft() {
+		return topLeft(Dimension.zero());
+	}
+	
+	public static QuadDimension topLeft(DimensionBase inset) {
+		return topLeft(inset, inset);
+	}
+	
+	public static QuadDimension topLeft(DimensionBase top, DimensionBase left) {
+		return new QuadDimension(left, top, Dimension.auto(), Dimension.auto());
+	}
+	
+	public static QuadDimension topRight() {
+		return topRight(Dimension.zero());
+	}
+	
+	public static QuadDimension topRight(DimensionBase inset) {
+		return topRight(inset, inset);
+	}
+	
+	public static QuadDimension topRight(DimensionBase top, DimensionBase right) {
+		return new QuadDimension(Dimension.auto(), top, right, Dimension.auto());
+	}
+	
+	public static QuadDimension bottomLeft() {
+		return bottomLeft(Dimension.zero());
+	}
+	
+	public static QuadDimension bottomLeft(DimensionBase inset) {
+		return bottomLeft(inset, inset);
+	}
+	
+	public static QuadDimension bottomLeft(DimensionBase bottom, DimensionBase left) {
+		return new QuadDimension(left, Dimension.auto(), Dimension.auto(), bottom);
+	}
+	
+	public static QuadDimension bottomRight() {
+		return bottomRight(Dimension.zero());
+	}
+	
+	public static QuadDimension bottomRight(DimensionBase inset) {
+		return bottomRight(inset, inset);
+	}
+	
+	public static QuadDimension bottomRight(DimensionBase bottom, DimensionBase right) {
+		return new QuadDimension(Dimension.auto(), Dimension.auto(), right, bottom);
+	}
+	
 }

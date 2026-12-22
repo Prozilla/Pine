@@ -55,7 +55,7 @@ public class HotStyleSheet extends StyleSheet implements FileWatcher {
 		}
 		
 		StyleSheet combined = StyleSheet.mergeAll(sources);
-		Style<T, ?> style = combined.getStyle(property.getName(), false);
+		Style<T, ?> style = combined.getStyle(property.getKey(), false);
 		property.applyStyle(style);
 	}
 	

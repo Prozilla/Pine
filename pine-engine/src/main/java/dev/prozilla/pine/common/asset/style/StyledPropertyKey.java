@@ -1,37 +1,40 @@
 package dev.prozilla.pine.common.asset.style;
 
 import dev.prozilla.pine.common.math.dimension.DimensionBase;
-import dev.prozilla.pine.common.math.dimension.DimensionParser;
-import dev.prozilla.pine.common.math.dimension.DualDimension;
-import dev.prozilla.pine.common.math.dimension.DualDimensionParser;
+import dev.prozilla.pine.common.math.dimension.QuadDimension;
 import dev.prozilla.pine.common.math.vector.Alignment;
-import dev.prozilla.pine.common.math.vector.Anchor;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.system.Color;
-import dev.prozilla.pine.common.system.ColorParser;
-import dev.prozilla.pine.common.util.ArrayUtils;
 import dev.prozilla.pine.common.util.parser.EnumParser;
 import dev.prozilla.pine.common.util.parser.Parser;
 import dev.prozilla.pine.core.component.ui.LayoutNode;
+import dev.prozilla.pine.core.component.ui.Node;
 import dev.prozilla.pine.core.component.ui.style.LineStyle;
 import dev.prozilla.pine.core.state.input.CursorType;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
+/**
+ * A unique identifier for a styled property.
+ */
 public final class StyledPropertyKey<T> {
 	
-	private static final ColorParser colorParser = new ColorParser();
-	private static final DimensionParser dimensionParser = new DimensionParser();
-	private static final DualDimensionParser dualDimensionParser = new DualDimensionParser();
-	private static final EnumParser<LineStyle> lineStyleParser = new EnumParser<>(LineStyle.values());
+	private final String name;
+	private final Parser<T> valueParser;
 	
-	public static final StyledPropertyKey<Color> COLOR = new StyledPropertyKey<>("color", colorParser);
-	public static final StyledPropertyKey<Color> BACKGROUND_COLOR = new StyledPropertyKey<>("background-color", colorParser);
-	public static final StyledPropertyKey<DualDimension> SIZE = new StyledPropertyKey<>("size", dualDimensionParser);
-	public static final StyledPropertyKey<DualDimension> PADDING = new StyledPropertyKey<>("padding", dualDimensionParser);
-	public static final StyledPropertyKey<DualDimension> MARGIN = new StyledPropertyKey<>("margin", dualDimensionParser);
-	public static final StyledPropertyKey<Anchor> ANCHOR = new StyledPropertyKey<>("anchor", new EnumParser<>(Anchor.values()));
-	public static final StyledPropertyKey<DimensionBase> GAP = new StyledPropertyKey<>("gap", dimensionParser);
+	private static final Map<String, StyledPropertyKey<?>> REGISTRY = new HashMap<>();
+	
+	public static final StyledPropertyKey<Color> COLOR = new StyledPropertyKey<>("color", CSSParser.colorParser);
+	public static final StyledPropertyKey<Color> BACKGROUND_COLOR = new StyledPropertyKey<>("background-color", CSSParser.colorParser);
+	public static final StyledPropertyKey<DimensionBase> WIDTH = new StyledPropertyKey<>("width", CSSParser.dimensionParser);
+	public static final StyledPropertyKey<DimensionBase> HEIGHT = new StyledPropertyKey<>("height", CSSParser.dimensionParser);
+	public static final StyledPropertyKey<QuadDimension> PADDING = new StyledPropertyKey<>("padding", CSSParser.quadDimensionParser);
+	public static final StyledPropertyKey<QuadDimension> MARGIN = new StyledPropertyKey<>("margin", CSSParser.quadDimensionParser);
+	public static final StyledPropertyKey<Node.Position> POSITION = new StyledPropertyKey<>("position", new EnumParser<>(Node.Position.values()));
+	public static final StyledPropertyKey<QuadDimension> INSET = new StyledPropertyKey<>("inset", CSSParser.quadDimensionParser);
+	public static final StyledPropertyKey<DimensionBase> GAP = new StyledPropertyKey<>("gap", CSSParser.dimensionParser);
 	public static final StyledPropertyKey<Direction> DIRECTION = new StyledPropertyKey<>("flex-direction", new Parser<>() {
 		@Override
 		public boolean parse(String input) {
@@ -105,57 +108,30 @@ public final class StyledPropertyKey<T> {
 			return cursor != null ? succeed(cursor) : fail();
 		}
 	});
-	public static final StyledPropertyKey<DimensionBase> BORDER_WIDTH = new StyledPropertyKey<>("border-width", dimensionParser);
-	public static final StyledPropertyKey<LineStyle> BORDER_STYLE = new StyledPropertyKey<>("border-style", lineStyleParser);
-	public static final StyledPropertyKey<Color> BORDER_COLOR = new StyledPropertyKey<>("border-color", colorParser);
-	public static final StyledPropertyKey<DimensionBase> OUTLINE_WIDTH = new StyledPropertyKey<>("outline-width", dimensionParser);
-	public static final StyledPropertyKey<LineStyle> OUTLINE_STYLE = new StyledPropertyKey<>("outline-style", lineStyleParser);
-	public static final StyledPropertyKey<Color> OUTLINE_COLOR = new StyledPropertyKey<>("outline-color", colorParser);
-	public static final StyledPropertyKey<DimensionBase> OUTLINE_OFFSET = new StyledPropertyKey<>("outline-offset", dimensionParser);
-	public static final StyledPropertyKey<DimensionBase> FONT_SIZE = new StyledPropertyKey<>("font-size", dimensionParser);
+	public static final StyledPropertyKey<DimensionBase> BORDER_WIDTH = new StyledPropertyKey<>("border-width", CSSParser.dimensionParser);
+	public static final StyledPropertyKey<LineStyle> BORDER_STYLE = new StyledPropertyKey<>("border-style", CSSParser.lineStyleParser);
+	public static final StyledPropertyKey<Color> BORDER_COLOR = new StyledPropertyKey<>("border-color", CSSParser.colorParser);
+	public static final StyledPropertyKey<DimensionBase> OUTLINE_WIDTH = new StyledPropertyKey<>("outline-width", CSSParser.dimensionParser);
+	public static final StyledPropertyKey<LineStyle> OUTLINE_STYLE = new StyledPropertyKey<>("outline-style", CSSParser.lineStyleParser);
+	public static final StyledPropertyKey<Color> OUTLINE_COLOR = new StyledPropertyKey<>("outline-color", CSSParser.colorParser);
+	public static final StyledPropertyKey<DimensionBase> OUTLINE_OFFSET = new StyledPropertyKey<>("outline-offset", CSSParser.dimensionParser);
+	public static final StyledPropertyKey<DimensionBase> FONT_SIZE = new StyledPropertyKey<>("font-size", CSSParser.dimensionParser);
 	public static final StyledPropertyKey<String> FONT_FAMILY = new StyledPropertyKey<>("font-family", Parser.STRING_PARSER);
-	
-	private static final StyledPropertyKey<?>[] KEYS = new StyledPropertyKey<?>[] {
-		COLOR,
-		BACKGROUND_COLOR,
-		SIZE,
-		PADDING,
-		MARGIN,
-		ANCHOR,
-		GAP,
-		DIRECTION,
-		ALIGNMENT,
-		DISTRIBUTION,
-		CURSOR,
-		BORDER_WIDTH,
-		BORDER_STYLE,
-		BORDER_COLOR,
-		OUTLINE_WIDTH,
-		OUTLINE_STYLE,
-		OUTLINE_COLOR,
-		OUTLINE_OFFSET,
-		FONT_SIZE,
-		FONT_FAMILY
-	};
-	
-	private final String name;
-	private final Parser<T> valueParser;
+	public static final StyledPropertyKey<Node.BoxSizing> BOX_SIZING = new StyledPropertyKey<>("box-sizing", new EnumParser<>(Node.BoxSizing.values()));
 	
 	private StyledPropertyKey(String name, Parser<T> valueParser) {
 		this.name = name;
 		this.valueParser = valueParser;
+		REGISTRY.put(name, this);
 	}
 	
+	@Override
 	public String toString() {
 		return name;
 	}
 	
 	public T parseValue(String input) {
 		return valueParser.read(input);
-	}
-	
-	public static StyledPropertyKey<?> parse(String string) {
-		return ArrayUtils.findByString(KEYS, string, true);
 	}
 	
 	@Override
@@ -165,6 +141,10 @@ public final class StyledPropertyKey<T> {
 	
 	public boolean equals(StyledPropertyKey<?> styledPropertyKey) {
 		return styledPropertyKey != null && Objects.equals(name, styledPropertyKey.name);
+	}
+	
+	public static StyledPropertyKey<?> parse(String input) {
+		return REGISTRY.get(input.toLowerCase());
 	}
 	
 }

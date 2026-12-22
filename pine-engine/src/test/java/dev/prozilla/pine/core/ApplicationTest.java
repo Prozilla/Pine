@@ -5,8 +5,12 @@ import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.entity.prefab.mesh.QuadPrefab;
 import dev.prozilla.pine.core.entity.prefab.ui.*;
 import dev.prozilla.pine.core.scene.Scene;
+import dev.prozilla.pine.test.MockApplication;
 import dev.prozilla.pine.test.TestPerformanceExtension;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,7 +25,7 @@ public class ApplicationTest {
 	// Smoke test
 	@Test
 	void testLifecycle() {
-		Application application = mockApplication();
+		Application application = new MockApplication();
 		application.init();
 		assertTrue(application.isRunning());
 		
@@ -35,7 +39,7 @@ public class ApplicationTest {
 	@Test
 	@Tag("performance")
 	void testPerformance() {
-		Application application = mockApplication();
+		Application application = new MockApplication();
 		application.init();
 		
 		Scene scene = application.getCurrentScene();
@@ -60,7 +64,7 @@ public class ApplicationTest {
 	
 	@Test
 	void testContextId() {
-		Application application = mockApplication();
+		Application application = new MockApplication();
 		application.addScene(new Scene());
 		int contextId1 = application.getContextId();
 		application.nextScene();
@@ -69,12 +73,6 @@ public class ApplicationTest {
 		application.unloadScene();
 		int contextId3 = application.getContextId();
 		assertEquals(contextId2 + 1, contextId3, "contextId should increase by 1 when scene is unloaded");
-	}
-	
-	Application mockApplication() {
-		Application application = new Application("Application", 900, 600, new Scene(), 60, ApplicationMode.HEADLESS);
-		application.getConfig().logging.errorHandler.setValue(Assertions::fail);
-		return application;
 	}
 	
 }

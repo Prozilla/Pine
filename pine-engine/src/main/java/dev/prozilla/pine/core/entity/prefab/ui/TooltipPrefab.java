@@ -23,7 +23,7 @@ public class TooltipPrefab extends LayoutPrefab {
 	public TooltipPrefab() {
 		setBackgroundColor(Color.black());
 		setDirection(Direction.DOWN);
-		setAbsolutePosition(true);
+		setPosition(Node.Position.FIXED);
 		setPassThrough(true);
 		setName("Tooltip");
 		addClass("tooltip");

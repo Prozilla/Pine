@@ -194,6 +194,14 @@ public class Transform extends Component {
 		}
 	}
 	
+	public float getGlobalZ() {
+		if (parent == null) {
+			return position.z;
+		} else {
+			return position.z + parent.getGlobalZ();
+		}
+	}
+	
 	public Vector3f getBackwards() {
 		return getForward().negate();
 	}

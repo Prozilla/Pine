@@ -15,8 +15,7 @@ public class TransitionedDualDimensionProperty extends TransitionedObjectPropert
 	}
 	
 	@Override
-	public void transitionToValue(DualDimension targetValue) {
-		super.transitionToValue(targetValue);
+	protected void handleTransitionStart() {
 		mixedDimensionX = new Dimension.Mix(start.x, end.x);
 		mixedDimensionY = new Dimension.Mix(start.y, end.y);
 		result = new DualDimension(mixedDimensionX, mixedDimensionY);

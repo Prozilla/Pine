@@ -2,7 +2,6 @@ package dev.prozilla.pine.core.system.standard.ui.input;
 
 import dev.prozilla.pine.common.util.StringUtils;
 import dev.prozilla.pine.core.component.ui.Node;
-import dev.prozilla.pine.core.component.ui.NodeEvent;
 import dev.prozilla.pine.core.component.ui.TextInputNode;
 import dev.prozilla.pine.core.component.ui.TextNode;
 import dev.prozilla.pine.core.entity.EntityChunk;
@@ -29,30 +28,36 @@ public final class TextInputInitializer extends InitSystem {
 		}
 		
 		textInputNode.textListener = (character) -> {
-			if (node.isFocused()) {
-				boolean selectionDeleted = textInputNode.deleteSelection();
-				
-				boolean textChanged = textInputNode.getTextProperty().buildValue((stringBuilder) -> {
-					if (textInputNode.cursorPosition < 0 || textInputNode.cursorPosition > stringBuilder.length()) {
-						return null;
-					}
-					String string = stringBuilder.insert(textInputNode.cursorPosition, character).toString();
-					return textInputNode.type.isValid(string) ? string : null;
-				});
-				
-				if (selectionDeleted || textChanged) {
-					if (textChanged) {
-						textInputNode.moveCursor(1);
-					}
-					node.invoke(NodeEvent.Type.INPUT);
-					return true;
+			if (!node.isFocused()) {
+				return false;
+			}
+			
+			boolean selectionDeleted = textInputNode.deleteSelection();
+			
+			boolean textChanged = textInputNode.getTextProperty().buildValue((stringBuilder) -> {
+				if (textInputNode.cursorPosition < 0 || textInputNode.cursorPosition > stringBuilder.length()) {
+					return null;
 				}
+				String string = stringBuilder.insert(textInputNode.cursorPosition, character).toString();
+				return textInputNode.type.isValid(string) ? string : null;
+			});
+			
+			if (selectionDeleted || textChanged) {
+				if (textChanged) {
+					textInputNode.moveCursor(1);
+				}
+				return true;
 			}
 			
 			return false;
 		};
+		
 		textInputNode.textNode = textNode;
-		textInputNode.getTextProperty().setValue(textNode.text);
+		if (textInputNode.getTextProperty().isEmpty()) {
+			textInputNode.getTextProperty().setValue(textNode.text);
+		} else {
+			textNode.setText(textInputNode.getText());
+		}
 		textInputNode.moveCursorToEnd(false);
 		
 		if (!StringUtils.isEmpty(textInputNode.placeholder)) {

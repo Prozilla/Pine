@@ -22,6 +22,7 @@ public abstract class SceneBase extends Scene {
 		cameraData.getTransform().setPosition(0, 0, 10);
 		
 		font = AssetPools.fonts.load("flappybird/flappy-bird.ttf");
+		AssetPools.styleSheets.load("style/global.css").addFontFamily("flappy-bird", font);
 		
 		// Create prefabs
 		BackgroundPrefab backgroundPrefab = new BackgroundPrefab();

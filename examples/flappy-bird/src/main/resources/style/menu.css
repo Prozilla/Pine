@@ -1,0 +1,36 @@
+.menu {
+	width: 100vw;
+	height: 100vh;
+	position: fixed;
+	top: 0;
+	left: 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 48px;
+}
+
+.title {
+	color: white;
+	font-size: 64px;
+}
+
+.buttons {
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+}
+
+button {
+	color: black;
+	background-color: white;
+	padding: 4px 16px;
+}
+
+#highscore {
+	color: black;
+	position: fixed;
+	bottom: 16px;
+	left: 16px;
+	cursor: default;
+}

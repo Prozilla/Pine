@@ -7,6 +7,7 @@ import dev.prozilla.pine.common.util.ArrayUtils;
 import dev.prozilla.pine.common.util.StringUtils;
 import dev.prozilla.pine.common.util.parser.SequentialParser;
 import dev.prozilla.pine.core.component.ui.Node;
+import dev.prozilla.pine.core.component.ui.TextInputNode;
 import dev.prozilla.pine.core.entity.prefab.ui.*;
 
 import java.util.*;
@@ -232,10 +233,14 @@ public class HTMLParser extends SequentialParser<NodePrefab> {
 	}
 	
 	private NodePrefab createInputPrefab(Map<String, String> attributes) {
-		return "range".equals(attributes.get(Node.TYPE_ATTRIBUTE)) ? createRangeInputPrefab(attributes) : createTextInputPrefab(attributes);
+		return switch (attributes.get(Node.TYPE_ATTRIBUTE)) {
+			case "range" -> createRangeInputPrefab(attributes);
+			case "number" -> createNumberInputPrefab(attributes);
+			case null, default -> createTextInputPrefab(attributes);
+		};
 	}
 	
-	private NodePrefab createRangeInputPrefab(Map<String, String> attributes) {
+	private RangeInputPrefab createRangeInputPrefab(Map<String, String> attributes) {
 		RangeInputPrefab rangeInputPrefab = new RangeInputPrefab();
 		String value = attributes.get(Node.VALUE_ATTRIBUTE);
 		if (value != null) {
@@ -246,7 +251,13 @@ public class HTMLParser extends SequentialParser<NodePrefab> {
 		return rangeInputPrefab;
 	}
 	
-	private NodePrefab createTextInputPrefab(Map<String, String> attributes) {
+	private TextInputPrefab createNumberInputPrefab(Map<String, String> attributes) {
+		TextInputPrefab numberInputPrefab = createTextInputPrefab(attributes);
+		numberInputPrefab.setType(TextInputNode.Type.NUMBER);
+		return numberInputPrefab;
+	}
+	
+	private TextInputPrefab createTextInputPrefab(Map<String, String> attributes) {
 		TextInputPrefab textInputPrefab = new TextInputPrefab();
 		textInputPrefab.setText(attributes.get(Node.VALUE_ATTRIBUTE));
 		return textInputPrefab;

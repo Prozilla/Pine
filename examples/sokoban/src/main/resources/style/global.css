@@ -1,5 +1,7 @@
 div {
-    anchor: center;
+    position: fixed;
+    inset: 0;
+    margin: auto;
 }
 
 p, h1 {
@@ -7,7 +9,7 @@ p, h1 {
 }
 
 button {
-    padding: 40px 12px;
+    padding: 12px 40px;
     color: #333333;
     background-color: #9CBBBD;
     border-color: #89A4A6;
@@ -23,9 +25,7 @@ input {
     padding: 6px;
     color: #333333;
     background-color: #89A4A6;
-    outline-style: solid;
-    outline-color: #9CBBBD;
-    outline-width: 4px;
+    outline: #9CBBBD solid 4px;
 }
 
 input:hover, input:focus-visible {

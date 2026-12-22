@@ -7,12 +7,8 @@ import dev.prozilla.pine.common.asset.pool.AssetPools;
 import dev.prozilla.pine.common.asset.style.selector.*;
 import dev.prozilla.pine.common.asset.text.Font;
 import dev.prozilla.pine.common.logging.Logger;
-import dev.prozilla.pine.common.math.dimension.Dimension;
-import dev.prozilla.pine.common.math.dimension.DimensionBase;
-import dev.prozilla.pine.common.math.dimension.DualDimension;
-import dev.prozilla.pine.common.math.dimension.Unit;
+import dev.prozilla.pine.common.math.dimension.*;
 import dev.prozilla.pine.common.math.vector.Alignment;
-import dev.prozilla.pine.common.math.vector.Anchor;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.property.adaptive.AdaptiveColorProperty;
 import dev.prozilla.pine.common.property.adaptive.AdaptiveIntProperty;
@@ -61,24 +57,18 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		fontFamilies = new HashMap<>();
 	}
 	
-	public <T> void parseRule(Selector selector, StyledPropertyKey<T> key, String input) {
-		T value = null;
-		
-		try {
-			value = key.parseValue(input);
-		} catch (Exception ignored) {}
-		
-		if (value != null) {
-			addRule(selector, key, value);
-		}
-	}
-	
 	public <T> void addRule(Selector selector, StyledPropertyKey<T> key, T value) {
 		addRule(selector, key, value, false);
 	}
 	
 	protected <T> void addDefaultRule(Selector selector, StyledPropertyKey<T> key, T value) {
 		addRule(selector, key, value, true);
+	}
+	
+	public <P, T> void addPartialRule(Selector selector, StyledPropertyLonghand<P, T> longhand, P partialValue) {
+		StyledPropertyKey<T> key = longhand.getKey();
+		StyleRule<T> rule = new PartialStyleRule<>(selector, longhand, partialValue, false);
+		addRule(key, rule);
 	}
 	
 	protected <T> void addRule(Selector selector, StyledPropertyKey<T> key, T value, boolean isDefault) {
@@ -133,23 +123,33 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	}
 	
 	@Contract("_ -> new")
-	public StyledDualDimensionProperty createSizeProperty(Node node) {
-		return createStyledDualDimensionProperty(StyledPropertyKey.SIZE, node, new DualDimension());
+	public StyledDimensionProperty createWidthProperty(Node node) {
+		return createStyledDimensionProperty(StyledPropertyKey.WIDTH, node, Dimension.auto());
 	}
 	
 	@Contract("_ -> new")
-	public StyledDualDimensionProperty createPaddingProperty(Node node) {
-		return createStyledDualDimensionProperty(StyledPropertyKey.PADDING, node, new DualDimension());
+	public StyledDimensionProperty createHeightProperty(Node node) {
+		return createStyledDimensionProperty(StyledPropertyKey.HEIGHT, node, Dimension.auto());
 	}
 	
 	@Contract("_ -> new")
-	public StyledDualDimensionProperty createMarginProperty(Node node) {
-		return createStyledDualDimensionProperty(StyledPropertyKey.MARGIN, node, new DualDimension());
+	public StyledQuadDimensionProperty createPaddingProperty(Node node) {
+		return createStyledQuadDimensionProperty(StyledPropertyKey.PADDING, node, QuadDimension.zero());
 	}
 	
 	@Contract("_ -> new")
-	public StyledGridAlignmentProperty createAnchorProperty(Node node) {
-		return createStyledGridAlignmentProperty(StyledPropertyKey.ANCHOR, node, Node.DEFAULT_ANCHOR);
+	public StyledQuadDimensionProperty createMarginProperty(Node node) {
+		return createStyledQuadDimensionProperty(StyledPropertyKey.MARGIN, node, QuadDimension.zero());
+	}
+	
+	@Contract("_ -> new")
+	public StyledPositionProperty createPositionProperty(Node node) {
+		return createStyledPositionProperty(StyledPropertyKey.POSITION, node, Node.DEFAULT_POSITION);
+	}
+	
+	@Contract("_ -> new")
+	public StyledQuadDimensionProperty createInsetProperty(Node node) {
+		return createStyledQuadDimensionProperty(StyledPropertyKey.INSET, node, QuadDimension.auto());
 	}
 	
 	@Contract("_ -> new")
@@ -222,6 +222,11 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		return createStyledStringProperty(StyledPropertyKey.FONT_FAMILY, node, DEFAULT_FONT_FAMILY);
 	}
 	
+	@Contract("_ -> new")
+	public StyledBoxSizingProperty createBoxSizingProperty(Node node) {
+		return createStyledBoxSizingProperty(StyledPropertyKey.BOX_SIZING, node, Node.DEFAULT_BOX_SIZING);
+	}
+	
 	protected StyledColorProperty createStyledColorProperty(StyledPropertyKey<Color> key, Node node, Color fallbackValue) {
 		return createStyledProperty(key, node, new AdaptiveColorProperty(fallbackValue),  (Style.StyledPropertyFactory<Color, AdaptiveObjectProperty<Color>, StyledColorProperty>)StyledColorProperty::new);
 	}
@@ -234,8 +239,12 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<DualDimension, AdaptiveObjectProperty<DualDimension>, StyledDualDimensionProperty>)StyledDualDimensionProperty::new);
 	}
 	
-	protected StyledGridAlignmentProperty createStyledGridAlignmentProperty(StyledPropertyKey<Anchor> key, Node node, Anchor fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<Anchor, AdaptiveObjectProperty<Anchor>, StyledGridAlignmentProperty>)StyledGridAlignmentProperty::new);
+	protected StyledQuadDimensionProperty createStyledQuadDimensionProperty(StyledPropertyKey<QuadDimension> key, Node node, QuadDimension fallbackValue) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<QuadDimension, AdaptiveObjectProperty<QuadDimension>, StyledQuadDimensionProperty>)StyledQuadDimensionProperty::new);
+	}
+	
+	protected StyledPositionProperty createStyledPositionProperty(StyledPropertyKey<Node.Position> key, Node node, Node.Position fallbackValue) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<Node.Position, AdaptiveObjectProperty<Node.Position>, StyledPositionProperty>)StyledPositionProperty::new);
 	}
 	
 	protected StyledIntProperty createStyledIntProperty(StyledPropertyKey<Integer> key, Node node, int fallbackValue) {
@@ -266,14 +275,18 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<String, AdaptiveObjectProperty<String>, StyledStringProperty>)StyledStringProperty::new);
 	}
 	
+	protected StyledBoxSizingProperty createStyledBoxSizingProperty(StyledPropertyKey<Node.BoxSizing> key, Node node, Node.BoxSizing fallbackValue) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<Node.BoxSizing, AdaptiveObjectProperty<Node.BoxSizing>, StyledBoxSizingProperty>)StyledBoxSizingProperty::new);
+	}
+	
 	@SuppressWarnings("unchecked")
-	protected <T, A extends AdaptiveProperty<T, ?>, P extends StyledProperty<T, ?, A, ?>> P createStyledProperty(StyledPropertyKey<T> name, Node node, A fallbackValue, Style.StyledPropertyFactory<T, A, P> factory) {
-		Style<T, A> style = getStyle(name, false, fallbackValue.getClass());
+	protected <T, A extends AdaptiveProperty<T, ?>, P extends StyledProperty<T, ?, A, ?>> P createStyledProperty(StyledPropertyKey<T> key, Node node, A fallbackValue, Style.StyledPropertyFactory<T, A, P> factory) {
+		Style<T, A> style = getStyle(key, false, fallbackValue.getClass());
 		if (style == null) {
 			return null;
 		}
 		
-		P property = style.toProperty(name, node, fallbackValue, factory);
+		P property = style.toProperty(key, node, fallbackValue, factory);
 		List<StyleSheet> sources = this.sources != null ? this.sources : List.of(this);
 		property.setSources(sources);
 		
@@ -290,23 +303,23 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	
 	@Contract("_, true, _ -> !null")
 	@SuppressWarnings("unchecked")
-	protected <T, A extends AdaptiveProperty<T, ?>> Style<T, A> getStyle(StyledPropertyKey<T> propertyName, boolean createIfMissing, Class<A> adaptiveType) {
-		return (Style<T, A>)getGenericStyle(propertyName, createIfMissing);
+	protected <T, A extends AdaptiveProperty<T, ?>> Style<T, A> getStyle(StyledPropertyKey<T> key, boolean createIfMissing, Class<A> adaptiveType) {
+		return (Style<T, A>)getGenericStyle(key, createIfMissing);
 	}
 	
 	@Contract("_, true -> !null")
 	@SuppressWarnings("unchecked")
-	protected <T> Style<T, ?> getStyle(StyledPropertyKey<T> propertyName, boolean createIfMissing) {
-		return (Style<T, ?>)getGenericStyle(propertyName, createIfMissing);
+	protected <T> Style<T, ?> getStyle(StyledPropertyKey<T> key, boolean createIfMissing) {
+		return (Style<T, ?>)getGenericStyle(key, createIfMissing);
 	}
 	
 	@Contract("_, true -> !null")
-	protected Style<?, ?> getGenericStyle(StyledPropertyKey<?> propertyName, boolean createIfMissing) {
-		Style<?, ?> style = styles.get(propertyName);
+	protected Style<?, ?> getGenericStyle(StyledPropertyKey<?> key, boolean createIfMissing) {
+		Style<?, ?> style = styles.get(key);
 		
 		if (style == null && createIfMissing) {
 			style = new Style<>();
-			styles.put(propertyName, style);
+			styles.put(key, style);
 		}
 		
 		return style;
@@ -365,12 +378,12 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		Map<String, StringJoiner> selectorToProperties = new HashMap<>();
 		
 		for (Map.Entry<StyledPropertyKey<?>, Style<?, ?>> styleEntry : styles.entrySet()) {
-			StyledPropertyKey<?> propertyName = styleEntry.getKey();
+			StyledPropertyKey<?> key = styleEntry.getKey();
 			Style<?, ?> style = styleEntry.getValue();
 			
 			for (StyleRule<?> rule : style.getRules()) {
-				String selector = rule.selector().toString();
-				String property = String.format("%s: %s;", propertyName.toString(), rule.value().toString());
+				String selector = rule.getSelector().toString();
+				String property = rule.formatProperty(key);
 				
 				if (newLines) {
 					property = "\t" + property;
@@ -382,8 +395,8 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 			}
 			
 			for (StyleRule<AnimationCurve> transitionRule : style.getTransitionRules()) {
-				String selector = transitionRule.selector().toString();
-				String property = String.format("transition: %s %s;", propertyName.toString(), transitionRule.value().toString());
+				String selector = transitionRule.getSelector().toString();
+				String property = String.format("transition: %s %s;", key.toString(), transitionRule.getValue().toString());
 				
 				if (newLines) {
 					property = "\t" + property;
@@ -505,7 +518,7 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		styleSheet.addDefaultRule(Selector.UNIVERSAL, StyledPropertyKey.COLOR, Color.white());
 		
 		// Text
-		styleSheet.addDefaultRule(TypeSelector.P, StyledPropertyKey.MARGIN, new DualDimension(Dimension.auto(), new Dimension(1, Unit.ELEMENT_SIZE)));
+		styleSheet.addDefaultRule(TypeSelector.P, StyledPropertyKey.MARGIN, new QuadDimension(Dimension.zero(), new Dimension(1, Unit.ELEMENT_SIZE)));
 		styleSheet.addDefaultRule(text, StyledPropertyKey.CURSOR, CursorType.TEXT);
 		styleSheet.addDefaultRule(TypeSelector.P, StyledPropertyKey.FONT_SIZE, new Dimension(1, Unit.ELEMENT_SIZE));
 		styleSheet.addDefaultRule(TypeSelector.H1, StyledPropertyKey.FONT_SIZE, new Dimension(2.5f, Unit.ELEMENT_SIZE));
@@ -516,10 +529,11 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		styleSheet.addDefaultRule(TypeSelector.H6, StyledPropertyKey.FONT_SIZE, new Dimension(1.25f, Unit.ELEMENT_SIZE));
 		
 		// Input
-		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.PADDING, new DualDimension(new Dimension(1), new Dimension(4)));
+		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.PADDING, new QuadDimension(new Dimension(1), new Dimension(4)));
 		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.COLOR, fieldText);
 		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.BACKGROUND_COLOR, fieldColor);
-		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.SIZE, new DualDimension( new Dimension(160), new Dimension(16)));
+		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.WIDTH,  new Dimension(160));
+		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.HEIGHT,  new Dimension(16));
 		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_WIDTH, new Dimension(2));
 		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_STYLE, LineStyle.SOLID);
 		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_COLOR, accentColor);
@@ -533,7 +547,7 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		styleSheet.addDefaultRule(PseudoElementSelector.RANGE_THUMB, StyledPropertyKey.BACKGROUND_COLOR, buttonText);
 		
 		// Buttons
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.PADDING, new DualDimension(new Dimension(1), new Dimension(4)));
+		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.PADDING, new QuadDimension(new Dimension(1), new Dimension(4)));
 		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.COLOR, buttonText);
 		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.BACKGROUND_COLOR, buttonFace);
 		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.BORDER_COLOR, buttonBorder);

@@ -1,0 +1,36 @@
+.settings {
+	width: 100vw;
+	height: 100vh;
+	position: fixed;
+	top: 0;
+	left: 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	background-color: white;
+}
+
+h1, p {
+	color: black;
+}
+
+.setting {
+	flex-direction: row;
+	align-items: center;
+	gap: 16px;
+}
+
+input {
+	color: white;
+	background-color: black;
+	padding: 8px 16px;
+	width: 64px;
+	height: 24px;
+}
+
+button {
+	color: white;
+	background-color: black;
+	padding: 8px 16px;
+}

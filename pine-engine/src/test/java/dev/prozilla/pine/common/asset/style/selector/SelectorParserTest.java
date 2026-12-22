@@ -18,6 +18,7 @@ public class SelectorParserTest {
 		TestUtils.testParser("*", Selector.UNIVERSAL, selectorParser);
 		TestUtils.testParser("div > p", new ChildSelector(new TypeSelector("div"), new TypeSelector("p")), selectorParser);
 		TestUtils.testParser("div, p", new SelectorList(new TypeSelector("p"), new TypeSelector("div")), selectorParser);
+		TestUtils.testParser(":root", Selector.ROOT, selectorParser);
 	}
 	
 	@Test

@@ -1,9 +1,8 @@
 package dev.prozilla.pine.examples.ui;
 
 import dev.prozilla.pine.common.math.dimension.Dimension;
-import dev.prozilla.pine.common.math.dimension.DualDimension;
+import dev.prozilla.pine.common.math.dimension.QuadDimension;
 import dev.prozilla.pine.common.math.vector.Alignment;
-import dev.prozilla.pine.common.math.vector.Anchor;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.system.Color;
 import dev.prozilla.pine.core.entity.prefab.ui.*;
@@ -20,27 +19,27 @@ public class MainScene extends Scene {
 		
 		LayoutPrefab menuPrefab = new LayoutPrefab();
 		menuPrefab.setGap(new Dimension(16));
-		menuPrefab.setAnchor(Anchor.CENTER);
+		menuPrefab.center();
 		menuPrefab.setAlignment(Alignment.CENTER);
 		menuPrefab.setDirection(Direction.DOWN);
 		menuPrefab.setBackgroundColor(Color.white().setAlpha(0.65f));
-		menuPrefab.setPadding(new DualDimension(16));
+		menuPrefab.setPadding(new QuadDimension(16));
 		
 		TextPrefab titleTextPrefab = new TextPrefab(application.getWindow().getTitle());
 		titleTextPrefab.setColor(Color.black());
 		
 		TextButtonPrefab textButton1Prefab = new TextButtonPrefab("This is a button");
-		textButton1Prefab.setPadding(new DualDimension(16, 8));
+		textButton1Prefab.setPadding(new QuadDimension(16, 8));
 		textButton1Prefab.setClickCallback((entity) -> logger.log("Button 1 clicked"));
 		textButton1Prefab.setTooltipText("Button 1");
 		
 		TextButtonPrefab textButton2Prefab = new TextButtonPrefab("This is also a button");
-		textButton2Prefab.setPadding(new DualDimension(16, 8));
+		textButton2Prefab.setPadding(new QuadDimension(16, 8));
 		textButton2Prefab.setClickCallback((entity) -> logger.log("Button 2 clicked"));
 		textButton2Prefab.setTooltipText("Button 2");
 		
 		TextButtonPrefab textButton3Prefab = new TextButtonPrefab("This is another a button");
-		textButton3Prefab.setPadding(new DualDimension(16, 8));
+		textButton3Prefab.setPadding(new QuadDimension(16, 8));
 		textButton3Prefab.setClickCallback((entity) -> logger.log("Button 3 clicked"));
 		textButton3Prefab.setTooltipText("Button 3");
 		

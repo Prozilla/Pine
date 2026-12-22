@@ -33,22 +33,22 @@ public class DeferredListTest {
 	@Test
 	void testIsIterating() {
 		DeferredList<String> deferredList = mockDeferredList();
-		assertFalse(deferredList.isIterating());
+		assertFalse(deferredList.isIterating(), "list should detect iterations correctly");
 		
 		int iterationCount = 0;
 		for (String string : deferredList) {
-			assertTrue(deferredList.contains(string));
+			assertTrue(deferredList.contains(string), "iterator should return elements from the list");
 			
 			iterationCount++;
 			deferredList.remove(string);
 			
-			assertTrue(deferredList.isIterating());
-			assertFalse(deferredList.getSnapshot().contains(string));
-			assertEquals(deferredList.size() - iterationCount, deferredList.snapshotSize());
+			assertTrue(deferredList.isIterating(), "list should detect iterations correctly");
+			assertFalse(deferredList.getSnapshot().contains(string), "snapshot should reflect deferred additions");
+			assertEquals(deferredList.size() - iterationCount, deferredList.snapshotSize(), "snapshot size should reflect deferred additions");
 		}
 		
-		assertFalse(deferredList.isIterating());
-		assertTrue(deferredList.isEmpty());
+		assertFalse(deferredList.isIterating(), "list should detect iterations correctly");
+		assertTrue(deferredList.isEmpty(), "removing should be deferred");
 	}
 	
 	@Test
@@ -70,10 +70,8 @@ public class DeferredListTest {
 		}
 		deferredList.endIteration();
 		
-		// Iteration sees the original order without mid-loop shuffling
-		assertEquals(List.of("c", "a", "b"), visited);
-		// Deferred add and deferred sort both apply once iteration ends
-		assertEquals(List.of("a", "b", "c", "d"), deferredList);
+		assertEquals(List.of("c", "a", "b"), visited, "list should not be modified during iteration");
+		assertEquals(List.of("a", "b", "c", "d"), deferredList, "sorting and adding should be deferred");
 	}
 	
 	DeferredList<String> mockDeferredList() {

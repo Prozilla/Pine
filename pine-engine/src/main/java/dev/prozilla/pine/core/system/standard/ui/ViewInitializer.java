@@ -10,6 +10,7 @@ public final class ViewInitializer extends InitSystem {
 	
 	public ViewInitializer() {
 		super(Node.class, ViewNode.class);
+		setIncludeActivations(false);
 	}
 	
 	@Override
@@ -18,16 +19,19 @@ public final class ViewInitializer extends InitSystem {
 		Node node = chunk.getComponent(Node.class);
 		ViewNode viewNode = chunk.getComponent(ViewNode.class);
 		
-		if (viewNode.controller != null) {
-			try {
-				viewNode.controller.load(node);
-			} catch (Exception e) {
-				logger.error("Failed to load view", e);
-			}
-			entity.addListener(Entity.EventType.DESTROY, (event) -> {
-				viewNode.controller.unload(node);
-			});
+		if (viewNode.controller == null) {
+			return;
 		}
+		
+		try {
+			viewNode.controller.load(node);
+		} catch (Exception e) {
+			logger.error("Failed to load view", e);
+		}
+		
+		entity.addListener(Entity.EventType.DESTROY, (event) -> {
+			viewNode.controller.unload(node);
+		});
 	}
 	
 }

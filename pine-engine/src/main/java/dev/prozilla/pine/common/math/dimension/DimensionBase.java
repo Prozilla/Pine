@@ -43,6 +43,10 @@ public abstract class DimensionBase implements Printable, Cloneable<DimensionBas
 		return DEFAULT_DIRTY;
 	}
 	
+	public boolean isAuto() {
+		return getUnit() == Unit.AUTO;
+	}
+	
 	public Unit getUnit() {
 		return null;
 	}

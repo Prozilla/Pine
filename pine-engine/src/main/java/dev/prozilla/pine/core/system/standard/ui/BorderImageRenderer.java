@@ -40,11 +40,11 @@ public final class BorderImageRenderer extends RenderSystem {
 			return;
 		}
 		
-		float nodeX = node.currentPosition.x;
-		float nodeY = node.currentPosition.y;
 		float nodeWidth = node.currentInnerSize.x;
 		float nodeHeight = node.currentInnerSize.y;
-		float z = node.getTransform().position.z;
+		float innerWidth = nodeWidth - borderWidth * 2;
+		float innerHeight = nodeHeight - borderWidth * 2;
+		float z = 0;
 		
 		float textureWidth = texture.getWidth();
 		float textureHeight = texture.getHeight();
@@ -61,52 +61,54 @@ public final class BorderImageRenderer extends RenderSystem {
 		float textureRight = textureWidth * right;
 		float textureTop = textureHeight * top;
 		float textureBottom = textureHeight * bottom;
+		float textureCenterWidth = textureWidth - textureLeft - textureRight;
+		float textureCenterHeight = textureHeight - textureTop - textureBottom;
 		
-		// Top-left
+		// Bottom-left
 		ImageRenderer.renderImage(renderer, texture,
 			0, 0, textureLeft, textureBottom,
-			nodeX, nodeY, borderWidth, borderWidth, z, color);
+			0, 0, borderWidth, borderWidth, z, color);
 		
-		// Top
+		// Bottom
 		ImageRenderer.renderImage(renderer, texture,
-			textureLeft, 0, textureWidth - textureLeft - textureRight, textureBottom,
-			nodeX + borderWidth, nodeY, nodeWidth - borderWidth - borderWidth, borderWidth, z, color);
+			textureLeft, 0, textureCenterWidth, textureBottom,
+			borderWidth, 0, innerWidth, borderWidth, z, color);
 		
-		// Top-right
+		// Bottom-right
 		ImageRenderer.renderImage(renderer, texture,
 			textureWidth - textureRight, 0, textureRight, textureBottom,
-			nodeX + nodeWidth - borderWidth, nodeY, borderWidth, borderWidth, z, color);
+			nodeWidth - borderWidth, 0, borderWidth, borderWidth, z, color);
 		
 		// Left
 		ImageRenderer.renderImage(renderer, texture,
-			0, textureBottom, textureLeft, textureHeight - textureTop - textureBottom,
-			nodeX, nodeY + borderWidth, borderWidth, nodeHeight - borderWidth - borderWidth, z, color);
+			0, textureBottom, textureLeft, textureCenterHeight,
+			0, borderWidth, borderWidth, innerHeight, z, color);
 		
 		// Center
 		if (fill) {
 			ImageRenderer.renderImage(renderer, texture,
-				textureLeft, textureBottom, textureWidth - textureLeft - textureRight, textureHeight - textureTop - textureBottom,
-				nodeX + borderWidth, nodeY + borderWidth, nodeWidth - borderWidth - borderWidth, nodeHeight - borderWidth - borderWidth, z, color);
+				textureLeft, textureBottom, textureCenterWidth, textureCenterHeight,
+				borderWidth, borderWidth, innerWidth, innerHeight, z, color);
 		}
 		
 		// Right
 		ImageRenderer.renderImage(renderer, texture,
-			textureWidth - textureRight, textureBottom, textureRight, textureHeight - textureTop - textureBottom,
-			nodeX + nodeWidth - borderWidth, nodeY + borderWidth, borderWidth, nodeHeight - borderWidth - borderWidth, z, color);
+			textureWidth - textureRight, textureBottom, textureRight, textureCenterHeight,
+			nodeWidth - borderWidth, borderWidth, borderWidth, innerHeight, z, color);
 		
-		// Bottom-left
+		// Top-left
 		ImageRenderer.renderImage(renderer, texture,
 			0, textureHeight - textureTop, textureLeft, textureTop,
-			nodeX, nodeY + nodeHeight - borderWidth, borderWidth, borderWidth, z, color);
+			0, nodeHeight - borderWidth, borderWidth, borderWidth, z, color);
 		
-		// Bottom
+		// Top
 		ImageRenderer.renderImage(renderer, texture,
-			textureLeft, textureHeight - textureTop, textureWidth - textureLeft - textureRight, textureTop,
-			nodeX + borderWidth, nodeY + nodeHeight - borderWidth, nodeWidth - borderWidth - borderWidth, borderWidth, z, color);
+			textureLeft, textureHeight - textureTop, textureCenterWidth, textureTop,
+			borderWidth, nodeHeight - borderWidth, innerWidth, borderWidth, z, color);
 		
-		// Bottom-right
+		// Top-right
 		ImageRenderer.renderImage(renderer, texture,
 			textureWidth - textureRight, textureHeight - textureTop, textureRight, textureTop,
-			nodeX + nodeWidth - borderWidth, nodeY + nodeHeight - borderWidth, borderWidth, borderWidth, z, color);
+			nodeWidth - borderWidth, nodeHeight - borderWidth, borderWidth, borderWidth, z, color);
 	}
 }

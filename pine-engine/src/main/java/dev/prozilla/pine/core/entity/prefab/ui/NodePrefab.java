@@ -8,7 +8,7 @@ import dev.prozilla.pine.common.asset.style.StyledPropertyKey;
 import dev.prozilla.pine.common.math.dimension.Dimension;
 import dev.prozilla.pine.common.math.dimension.DimensionBase;
 import dev.prozilla.pine.common.math.dimension.DualDimension;
-import dev.prozilla.pine.common.math.vector.Anchor;
+import dev.prozilla.pine.common.math.dimension.QuadDimension;
 import dev.prozilla.pine.common.math.vector.Vector4f;
 import dev.prozilla.pine.common.property.Property;
 import dev.prozilla.pine.common.property.adaptive.AdaptiveColorProperty;
@@ -32,8 +32,8 @@ import java.util.*;
 public class NodePrefab extends LayerPrefab {
 	
 	protected DualDimension size;
-	protected DualDimension padding;
-	protected DualDimension margin;
+	protected QuadDimension padding;
+	protected QuadDimension margin;
 	protected Dimension border;
 	protected TextureAsset borderImage;
 	protected Vector4f borderImageSlice;
@@ -41,9 +41,9 @@ public class NodePrefab extends LayerPrefab {
 	protected Color color;
 	protected Color backgroundColor;
 	protected Color borderColor;
-	protected Anchor anchor;
+	protected Node.Position position;
+	protected QuadDimension inset;
 	protected CursorType cursor;
-	protected boolean absolutePosition;
 	protected boolean passThrough;
 	public int tabIndex;
 	public boolean autoFocus;
@@ -56,8 +56,6 @@ public class NodePrefab extends LayerPrefab {
 	protected TriState useDefaultStyleSheet;
 	
 	public NodePrefab() {
-		size = new DualDimension();
-		absolutePosition = false;
 		passThrough = false;
 		tabIndex = -1;
 		autoFocus = false;
@@ -125,6 +123,15 @@ public class NodePrefab extends LayerPrefab {
 	}
 	
 	/**
+	 * Sets the position to fixed, inset to zero and margin to auto so this node is positioned at the center.
+	 */
+	public void center() {
+		setPosition(Node.Position.FIXED);
+		setInset(QuadDimension.zero());
+		setMargin(QuadDimension.auto());
+	}
+	
+	/**
 	 * Sets the size of this node.
 	 */
 	public void setSize(DimensionBase x, DimensionBase y) {
@@ -146,21 +153,22 @@ public class NodePrefab extends LayerPrefab {
 	 * Sets the size of this node.
 	 */
 	public void setSize(Property<DualDimension> size) {
-		setDefaultPropertyValue(StyledPropertyKey.SIZE, AdaptiveObjectProperty.adapt(size));
+		setDefaultPropertyValue(StyledPropertyKey.WIDTH, AdaptiveObjectProperty.adapt(size.map(DualDimension::getX)));
+		setDefaultPropertyValue(StyledPropertyKey.HEIGHT, AdaptiveObjectProperty.adapt(size.map(DualDimension::getY)));
 		this.size = size.getValue();
 	}
 	
 	/**
 	 * Sets the padding around the content of this node.
 	 */
-	public void setPadding(DimensionBase x, DimensionBase y) {
-		setPadding(new DualDimension(x, y));
+	public void setPadding(DimensionBase x, DimensionBase y, DimensionBase z, DimensionBase w) {
+		setPadding(new QuadDimension(x, y, z, w));
 	}
 	
 	/**
 	 * Sets the padding around the content of this node.
 	 */
-	public void setPadding(DualDimension padding) {
+	public void setPadding(QuadDimension padding) {
 		if (styleSheets.isEmpty()) {
 			this.padding = padding;
 		} else {
@@ -171,26 +179,43 @@ public class NodePrefab extends LayerPrefab {
 	/**
 	 * Sets the padding around the content of this node.
 	 */
-	public void setPadding(Property<DualDimension> padding) {
+	public void setPadding(Property<QuadDimension> padding) {
 		setDefaultPropertyValue(StyledPropertyKey.PADDING, AdaptiveObjectProperty.adapt(padding));
 		this.padding = padding.getValue();
 	}
 	
-	public void setMargin(DimensionBase x, DimensionBase y) {
-		setMargin(new DualDimension(x, y));
+	public void setMargin(DimensionBase x, DimensionBase y, DimensionBase z, DimensionBase w) {
+		setMargin(new QuadDimension(x, y, z, w));
 	}
 	
-	public void setMargin(DualDimension margin) {
+	public void setMargin(QuadDimension margin) {
 		if (styleSheets.isEmpty()) {
 			this.margin = margin;
 		} else {
-			setPadding(AdaptiveObjectProperty.adapt(margin));
+			setMargin(AdaptiveObjectProperty.adapt(margin));
 		}
 	}
 	
-	public void setMargin(Property<DualDimension> margin) {
+	public void setMargin(Property<QuadDimension> margin) {
 		setDefaultPropertyValue(StyledPropertyKey.MARGIN, AdaptiveObjectProperty.adapt(margin));
 		this.margin = margin.getValue();
+	}
+	
+	public void setInset(DimensionBase x, DimensionBase y, DimensionBase z, DimensionBase w) {
+		setInset(new QuadDimension(x, y, z, w));
+	}
+	
+	public void setInset(QuadDimension inset) {
+		if (styleSheets.isEmpty()) {
+			this.inset = inset;
+		} else {
+			setInset(AdaptiveObjectProperty.adapt(inset));
+		}
+	}
+	
+	public void setInset(Property<QuadDimension> inset) {
+		setDefaultPropertyValue(StyledPropertyKey.INSET, AdaptiveObjectProperty.adapt(inset));
+		this.inset = inset.getValue();
 	}
 	
 	/**
@@ -236,21 +261,14 @@ public class NodePrefab extends LayerPrefab {
 	}
 	
 	/**
-	 * Sets the anchor point of this node.
+	 * Sets the position of this node.
 	 */
-	public void setAnchor(Anchor anchor) {
-		this.anchor = anchor;
+	public void setPosition(Node.Position position) {
+		this.position = position;
 	}
 	
 	public void setCursor(CursorType cursor) {
 		this.cursor = cursor;
-	}
-	
-	/**
-	 * If <code>absolutePosition</code> is true, this node will not be affected by layout nodes.
-	 */
-	public void setAbsolutePosition(boolean absolutePosition) {
-		this.absolutePosition = absolutePosition;
 	}
 	
 	/**
@@ -326,12 +344,12 @@ public class NodePrefab extends LayerPrefab {
 		this.htmlTag = htmlTag;
 	}
 	
-	protected <T> void setDefaultPropertyValue(StyledPropertyKey<T> propertyName, AdaptiveProperty<T, ?> value) {
+	protected <T> void setDefaultPropertyValue(StyledPropertyKey<T> key, AdaptiveProperty<T, ?> value) {
 		if (styleSheets.isEmpty()) {
 			return;
 		}
 		
-		styleSheets.getLast().setDefaultValue(propertyName, value);
+		styleSheets.getLast().setDefaultValue(key, value);
 	}
 	
 	@Override
@@ -339,14 +357,15 @@ public class NodePrefab extends LayerPrefab {
 		super.apply(entity);
 		
 		Node node = entity.addComponent(new Node());
-		node.size = size.clone();
-		node.absolutePosition = absolutePosition;
 		node.passThrough = passThrough;
 		node.tabIndex = tabIndex;
 		node.autoFocus = autoFocus;
 		node.htmlTag = htmlTag;
 		node.cursor = cursor;
 		
+		if (size != null) {
+			node.size = size.clone();
+		}
 		if (padding != null) {
 			node.padding = padding.clone();
 		}
@@ -359,8 +378,11 @@ public class NodePrefab extends LayerPrefab {
 		if (backgroundColor != null) {
 			node.backgroundColor = backgroundColor.clone();
 		}
-		if (anchor != null) {
-			node.anchor = anchor;
+		if (position != null) {
+			node.position = position;
+		}
+		if (inset != null) {
+			node.inset = inset.clone();
 		}
 		if (border != null) {
 			node.borderWidth = border.clone();
@@ -371,7 +393,7 @@ public class NodePrefab extends LayerPrefab {
 			node.borderImageSliceFill = borderImageSliceFill;
 		}
 		if (borderColor != null) {
-			node.borderColor = borderColor;
+			node.borderColor = borderColor.clone();
 		}
 		
 		if (classes != null) {

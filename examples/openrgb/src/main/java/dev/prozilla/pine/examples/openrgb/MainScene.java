@@ -2,8 +2,8 @@ package dev.prozilla.pine.examples.openrgb;
 
 import dev.prozilla.pine.common.math.dimension.Dimension;
 import dev.prozilla.pine.common.math.dimension.DualDimension;
+import dev.prozilla.pine.common.math.dimension.QuadDimension;
 import dev.prozilla.pine.common.math.vector.Alignment;
-import dev.prozilla.pine.common.math.vector.Anchor;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.system.Color;
 import dev.prozilla.pine.common.system.ColorParser;
@@ -119,7 +119,7 @@ public class MainScene extends Scene {
 		
 		LayoutPrefab menuPrefab = new LayoutPrefab();
 		menuPrefab.setGap(new Dimension(16));
-		menuPrefab.setAnchor(Anchor.CENTER);
+		menuPrefab.setSize(QuadDimension.fullscreen());
 		menuPrefab.setAlignment(Alignment.CENTER);
 		menuPrefab.setDirection(Direction.DOWN);
 		menuPrefab.setBackgroundColor(Color.white().setAlpha(0.65f));

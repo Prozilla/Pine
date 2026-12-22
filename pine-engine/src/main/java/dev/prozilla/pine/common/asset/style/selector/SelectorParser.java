@@ -11,6 +11,8 @@ public class SelectorParser extends SequentialParser<Selector> {
 	@Override
 	public boolean parse(String input) {
 		setInput(input.trim());
+		Selector current = null;
+		char combinator = 0;
 		List<Selector> parts = new ArrayList<>();
 		
 		while (!endOfInput()) {
@@ -34,24 +36,21 @@ public class SelectorParser extends SequentialParser<Selector> {
 				}
 				parts.add(new IdSelector(id));
 			} else if (c == '>') {
-				moveCursor();
-				Selector parentSelector = createSelector(parts);
-				parts.clear();
-				if (parseRecursively(getRemainingInput())) {
-					Selector childSelector = getResult();
-					parts.add(new ChildSelector(parentSelector, childSelector));
-					moveCursorToEnd();
-				} else {
-					return fail(getError());
+				current = createCompoundSelector(current, combinator, parts);
+				if (current == null) {
+					return fail(UNEXPECTED_END_OF_INPUT_ERROR);
 				}
+				combinator = '>';
+				moveCursor();
+				skipWhitespace();
 			} else if (c == ':') {
 				if (startsWith(":not(")) {
 					moveCursor(5);
-					int end = StringUtils.findClosingParenthesis(input, getCursor() - 1);
+					int end = StringUtils.findClosingParenthesis(getInput(), getCursor() - 1);
 					if (end == -1) {
 						return fail("Unmatched :not()");
 					}
-					String inner = input.substring(getCursor(), end);
+					String inner = getInput().substring(getCursor(), end);
 					if (parseRecursively(inner)) {
 						parts.add(new NotSelector(getResult()));
 						setCursor(end + 1);
@@ -72,19 +71,33 @@ public class SelectorParser extends SequentialParser<Selector> {
 						if (modifier.isEmpty()) {
 							return fail("Invalid modifier selector");
 						}
-						parts.add(new ModifierSelector(modifier));
+						if (modifier.equals("root")) {
+							parts.add(Selector.ROOT);
+						} else {
+							parts.add(new ModifierSelector(modifier));
+						}
 					}
 				}
 			} else if (c == ',') {
+				if (combinator != 0 && parts.isEmpty()) {
+					return fail(UNEXPECTED_END_OF_INPUT_ERROR);
+				}
+				Selector previousSelector = createCompoundSelector(current, combinator, parts);
+				if (previousSelector == null) {
+					return fail(UNEXPECTED_END_OF_INPUT_ERROR);
+				}
 				moveCursor();
-				Selector previousSelector = createSelector(parts);
-				parts.clear();
 				if (parseRecursively(getRemainingInput())) {
 					Selector nextSelector = getResult();
-					parts.add(nextSelector.or(previousSelector));
-					moveCursorToEnd();
+					return succeed(nextSelector.or(previousSelector));
 				} else {
 					return fail(getError());
+				}
+			} else if (Character.isWhitespace(c)) {
+				skipWhitespace();
+				if (!endOfInput() && getChar() != '>' && getChar() != ',' && !parts.isEmpty()) {
+					current = createCompoundSelector(current, combinator, parts);
+					combinator = ' ';
 				}
 			} else if (isValidNameChar(c)) {
 				// Type selector
@@ -96,11 +109,32 @@ public class SelectorParser extends SequentialParser<Selector> {
 			}
 		}
 		
-		Selector result = createSelector(parts);
+		if (combinator != 0 && parts.isEmpty()) {
+			return fail(UNEXPECTED_END_OF_INPUT_ERROR);
+		}
+		
+		Selector result = createCompoundSelector(current, combinator, parts);
 		if (result == null) {
 			return fail(UNEXPECTED_END_OF_INPUT_ERROR);
 		} else {
 			return succeed(result);
+		}
+	}
+	
+	private static Selector createCompoundSelector(Selector current, char combinator, List<Selector> parts) {
+		if (parts.isEmpty()) {
+			return current;
+		}
+		
+		Selector compound = createSelector(parts);
+		parts.clear();
+		
+		if (current == null) {
+			return compound;
+		} else if (combinator == '>') {
+			return new ChildSelector(current, compound);
+		} else {
+			return new DescendantSelector(current, compound);
 		}
 	}
 	

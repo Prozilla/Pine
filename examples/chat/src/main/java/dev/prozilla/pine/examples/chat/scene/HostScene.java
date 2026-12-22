@@ -1,7 +1,6 @@
 package dev.prozilla.pine.examples.chat.scene;
 
 import dev.prozilla.pine.common.math.dimension.Dimension;
-import dev.prozilla.pine.common.math.vector.Anchor;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.core.component.ui.TextInputNode;
 import dev.prozilla.pine.core.component.ui.TextNode;
@@ -18,7 +17,7 @@ public class HostScene extends SceneBase {
 		super.load();
 		
 		LayoutPrefab layoutPrefab = new LayoutPrefab();
-		layoutPrefab.setAnchor(Anchor.CENTER);
+		layoutPrefab.center();
 		layoutPrefab.setDirection(Direction.RIGHT);
 		layoutPrefab.setGap(new Dimension(8));
 		Entity layoutNode = nodeRoot.addChild(layoutPrefab);

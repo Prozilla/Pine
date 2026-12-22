@@ -1,12 +1,18 @@
+#dev-console, #dev-console * {
+    box-sizing: border-box;
+}
+
 #dev-console {
     flex-direction: column-reverse;
-    size: 33.3% 33.3%;
+    width: 33.3%;
+    height: 33.3%;
     margin: 16px;
     background-color: rgba(0, 0, 0, 0.85);
 }
 
 #dev-console > input {
-    size: 100% 16px;
+    width: 100%;
+    height: 32px;
     padding: 8px;
     color: white;
     background-color: rgba(0, 0, 0, 0.85);
@@ -15,7 +21,8 @@
 
 #dev-console > div {
     flex-direction: column;
-    size: 100% 100%;
+    width: 100%;
+    height: 100%;
     padding: 8px;
 }
 

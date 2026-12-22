@@ -72,42 +72,60 @@ public class DualDimension implements Printable, Cloneable<DualDimension> {
 		this.y = y;
 	}
 	
-	public void reset() {
-		set(DEFAULT_VALUE);
+	public DimensionBase getX() {
+		return x;
 	}
 	
-	public void set(String xy) {
+	public DimensionBase getY() {
+		return y;
+	}
+	
+	public DualDimension reset() {
+		return set(DEFAULT_VALUE);
+	}
+	
+	public DualDimension set(String xy) {
 		DimensionParser parser = new DimensionParser();
-		set(parser.read(xy));
+		return set(parser.read(xy));
 	}
 	
-	public void set(int xy) {
-		set(new Dimension(xy));
+	public DualDimension set(int xy) {
+		return set(new Dimension(xy));
 	}
 	
-	public void set(DimensionBase xy) {
-		set(xy, xy);
+	public DualDimension set(DimensionBase xy) {
+		return set(xy, xy);
 	}
 	
-	public void set(String x, String y) {
+	public DualDimension set(String x, String y) {
 		DimensionParser parser = new DimensionParser();
-		set(parser.read(x), parser.read(y));
+		return set(parser.read(x), parser.read(y));
 	}
 	
-	public void set(int x, int y) {
-		set(new Dimension(x), new Dimension(y));
+	public DualDimension set(int x, int y) {
+		return set(new Dimension(x), new Dimension(y));
 	}
 	
-	public void set(DimensionBase x, DimensionBase y) {
+	public DualDimension set(DimensionBase x, DimensionBase y) {
+		setX(x);
+		setY(y);
+		return this;
+	}
+	
+	public DualDimension setX(DimensionBase x) {
 		Checks.isNotNull(x, "x");
-		Checks.isNotNull(y, "y");
-		
 		if (!x.equals(this.x)) {
 			this.x = x;
 		}
+		return this;
+	}
+	
+	public DualDimension setY(DimensionBase y) {
+		Checks.isNotNull(y, "y");
 		if (!y.equals(this.y)) {
 			this.y = y;
 		}
+		return this;
 	}
 	
 	public Vector2f compute(Node element) {
@@ -147,7 +165,7 @@ public class DualDimension implements Printable, Cloneable<DualDimension> {
 	
 	@Override
 	public boolean equals(DualDimension dualDimension) {
-		return dualDimension != null && dualDimension.x.equals(this.x) && dualDimension.y.equals(this.y);
+		return dualDimension != null && Objects.equals(dualDimension.x, this.x) && Objects.equals(dualDimension.y, this.y);
 	}
 	
 	@Override
@@ -160,6 +178,10 @@ public class DualDimension implements Printable, Cloneable<DualDimension> {
 	 */
 	public static DualDimension zero() {
 		return new DualDimension(0);
+	}
+	
+	public static DualDimension auto() {
+		return new DualDimension(Dimension.auto());
 	}
 	
 	/**

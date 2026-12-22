@@ -94,11 +94,12 @@ public class Logger implements LogHandler {
 		}
 		
 		// Print stack trace
-		log(Ansi.red(formatBadge("error") + throwable));
+		StringBuilder stringBuilder = new StringBuilder(throwable.toString());
 		StackTraceElement[] trace = throwable.getStackTrace();
 		for (StackTraceElement traceElement : trace) {
-			log(Ansi.red("\tat " + traceElement));
+			stringBuilder.append(Ansi.red("\n\tat " + traceElement));
 		}
+		error(stringBuilder.toString());
 	}
 	
 	/**

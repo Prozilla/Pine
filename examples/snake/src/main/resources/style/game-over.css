@@ -1,0 +1,9 @@
+.game-over {
+	position: fixed;
+	inset: 0;
+	color: rebeccapurple;
+	font-family: monomaniac;
+	font-size: 64px;
+	margin: auto;
+	cursor: default;
+}

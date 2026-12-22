@@ -22,10 +22,13 @@ public final class TooltipInputHandler extends InputSystemBase {
 			Node node = chunk.getComponent(Node.class);
 			TooltipNode tooltipNode = chunk.getComponent(TooltipNode.class);
 			
-			tooltipNode.cursorX.setValue(cursorPosition.x * (1f - (node.anchor.x * 2)));
-			tooltipNode.cursorY.setValue(cursorPosition.y * ((node.anchor.y * 2) - 1f));
-			tooltipNode.baseX.setValue(windowWidth * (node.anchor.x));
-			tooltipNode.baseY.setValue(windowHeight * (1f - node.anchor.y));
+			boolean pinRight = !node.hasLeftInset() && node.hasRightInset();
+			boolean pinBottom = !node.hasTopInset() && node.hasBottomInset();
+			
+			tooltipNode.cursorX.setValue(pinRight ? -cursorPosition.x : cursorPosition.x);
+			tooltipNode.baseX.setValue(pinRight ? windowWidth : 0);
+			tooltipNode.cursorY.setValue(pinBottom ? -cursorPosition.y : cursorPosition.y);
+			tooltipNode.baseY.setValue(pinBottom ? windowHeight : 0);
 		});
 	}
 }

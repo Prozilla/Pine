@@ -1,8 +1,6 @@
 package dev.prozilla.pine.core.system.standard.ui.layout;
 
 import dev.prozilla.pine.common.math.vector.Alignment;
-import dev.prozilla.pine.common.math.vector.Anchor;
-import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.core.component.ui.LayoutNode;
 import dev.prozilla.pine.core.component.ui.Node;
 import dev.prozilla.pine.core.entity.EntityChunk;
@@ -35,8 +33,8 @@ public final class LayoutNodeArranger extends UpdateSystem {
 		float gap = layoutNode.currentGap;
 		
 		// Calculate initial offset
-		float offsetX = parentNode.currentPosition.x + parentNode.getBoxX();
-		float offsetY = parentNode.currentPosition.y + parentNode.getBoxY();
+		float offsetX = parentNode.currentPosition.x + parentNode.getBoxLeft();
+		float offsetY = parentNode.currentPosition.y + parentNode.getBoxBottom();
 		
 		switch (layoutNode.direction) {
 			case LEFT -> offsetX = parentNode.currentPosition.x + layoutNode.innerSize.x + layoutNode.content.getFirst().currentOuterSize.x;
@@ -45,8 +43,10 @@ public final class LayoutNodeArranger extends UpdateSystem {
 		
 		if (layoutNode.distribution == LayoutNode.Distribution.CENTER) {
 			switch (layoutNode.direction) {
-				case LEFT, RIGHT -> offsetX += (layoutNode.innerSize.x - (layoutNode.totalContentSize.x + gap * (layoutNode.content.size() - 1))) / 2;
-				case UP, DOWN -> offsetY += (layoutNode.innerSize.y - (layoutNode.totalContentSize.y + gap * (layoutNode.content.size() - 1))) / 2;
+				case LEFT -> offsetX -= (layoutNode.innerSize.x - (layoutNode.totalContentSize.x + gap * (layoutNode.content.size() - 1))) / 2;
+				case RIGHT -> offsetX += (layoutNode.innerSize.x - (layoutNode.totalContentSize.x + gap * (layoutNode.content.size() - 1))) / 2;
+				case UP -> offsetY += (layoutNode.innerSize.y - (layoutNode.totalContentSize.y + gap * (layoutNode.content.size() - 1))) / 2;
+				case DOWN -> offsetY -= (layoutNode.innerSize.y - (layoutNode.totalContentSize.y + gap * (layoutNode.content.size() - 1))) / 2;
 			}
 		}
 		
@@ -58,10 +58,10 @@ public final class LayoutNodeArranger extends UpdateSystem {
 			// Move offset for current child node
 			switch (layoutNode.direction) {
 				case LEFT -> offsetX -= (i == 0)
-					? childNode.currentOuterSize.x * 2 - parentNode.getBoxX()
+					? childNode.currentOuterSize.x * 2 - parentNode.getBoxLeft()
 					: childNode.currentOuterSize.x + gap;
 				case DOWN -> offsetY -= (i == 0)
-					? childNode.currentOuterSize.y * 2 - parentNode.getBoxY()
+					? childNode.currentOuterSize.y * 2 - parentNode.getBoxBottom()
 					: childNode.currentOuterSize.y + gap;
 			}
 			
@@ -85,7 +85,6 @@ public final class LayoutNodeArranger extends UpdateSystem {
 			}
 			
 			// Set offset for current child node
-			childNode.anchor = Anchor.BOTTOM_LEFT;
 			childNode.offset.x = childOffsetX;
 			childNode.offset.y = childOffsetY;
 			childNode.iterations++;

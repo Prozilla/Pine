@@ -24,7 +24,7 @@ public class EntityQuery implements Destructible {
 	/** Entities must have components of all these types to match this query. */
 	private final Class<? extends Component>[] includedComponentTypes;
 	/** Entities must not have any components of these types to match this query. */
-	private final Class<? extends Component>[] excludedeComponentTypes;
+	private final Class<? extends Component>[] excludedComponentTypes;
 	
 	// Secondary query options
 	/** Entities must have this tag to match this query, unless this tag is <code>null</code>. */
@@ -34,7 +34,7 @@ public class EntityQuery implements Destructible {
 	
 	public EntityQuery(Class<? extends Component>[] includedComponentTypes, Class<? extends Component>[] excludedComponentTypes, boolean disposable, String tag) {
 		this.includedComponentTypes = includedComponentTypes;
-		this.excludedeComponentTypes = excludedComponentTypes;
+		this.excludedComponentTypes = excludedComponentTypes;
 		this.isDisposable = disposable;
 		this.entityTag = tag;
 		
@@ -113,12 +113,7 @@ public class EntityQuery implements Destructible {
 	 * Returns null if any component is missing.
 	 */
 	private Component[] getMatchingComponents(Entity entity) {
-		// Check if entity has any components
-		if (entity.components.isEmpty()) {
-			return null;
-		}
-		// Check if entity matches tag
-		if (entityTag != null && (entity.tag == null || !entity.tag.equals(entityTag))) {
+		if (!isEligible(entity)) {
 			return null;
 		}
 		
@@ -126,8 +121,8 @@ public class EntityQuery implements Destructible {
 		
 		// Check if entity has components of all included types and none of the excluded types
 		boolean match = true;
-		if (excludedeComponentTypes != null) {
-			for (Class<? extends Component> componentType : excludedeComponentTypes) {
+		if (excludedComponentTypes != null) {
+			for (Class<? extends Component> componentType : excludedComponentTypes) {
 				if (entity.getComponent(componentType) != null) {
 					match = false;
 					break;
@@ -153,6 +148,11 @@ public class EntityQuery implements Destructible {
 		} else {
 			return components;
 		}
+	}
+	
+	private boolean isEligible(Entity entity) {
+		return entity.components.size() >= includedComponentTypes.length
+			&& (entityTag == null || (entity.tag != null && entity.tag.equals(entityTag)));
 	}
 	
 	/**

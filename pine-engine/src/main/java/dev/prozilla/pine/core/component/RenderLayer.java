@@ -71,4 +71,26 @@ public class RenderLayer extends Component {
 		return zIndex;
 	}
 	
+	/**
+	 * Updates this layer's local {@code position.z} and recursively updates descendant layers so every layer's
+	 * global depth matches its {@code zIndex}.
+	 */
+	public void updateDepth(int maxZIndex, float depthMultiplier, float parentGlobalZ) {
+		float targetGlobalZ = maxZIndex == 0 ? 0f : ((float)zIndex / maxZIndex) * depthMultiplier;
+		Transform transform = getTransform();
+		transform.position.z = targetGlobalZ - parentGlobalZ;
+		updateChildDepths(transform, maxZIndex, depthMultiplier, targetGlobalZ);
+	}
+	
+	private static void updateChildDepths(Transform parent, int maxZIndex, float depthMultiplier, float parentGlobalZ) {
+		for (Transform child : parent.children) {
+			RenderLayer childLayer = child.getComponent(RenderLayer.class);
+			if (childLayer != null) {
+				childLayer.updateDepth(maxZIndex, depthMultiplier, parentGlobalZ);
+			} else {
+				updateChildDepths(child, maxZIndex, depthMultiplier, parentGlobalZ + child.position.z);
+			}
+		}
+	}
+	
 }

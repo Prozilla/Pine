@@ -29,15 +29,14 @@ public final class ImageRenderer extends RenderSystem {
 	}
 	
 	public static void renderImage(Renderer renderer, ImageNode imageNode, Node node) {
-		renderImage(renderer, imageNode,
-		 node.currentPosition.x + node.getBoxX(), node.currentPosition.y + node.getBoxY(), node.size.computeX(node), node.size.computeY(node), node.color);
+		renderImage(renderer, imageNode, node.getBoxLeft(), node.getBoxBottom(), node.getContentWidth(), node.getContentHeight(), node.color);
 	}
 	
 	public static void renderImage(Renderer renderer, ImageNode imageNode, float x, float y, float width, float height, Color color) {
 		renderImage(renderer, imageNode.image,
 			imageNode.regionOffset.x, imageNode.regionOffset.y,
 			imageNode.regionSize.x, imageNode.regionSize.y,
-			x, y, width, height, imageNode.getTransform().position.z, color);
+			x, y, width, height, 0, color);
 	}
 	
 	public static void renderImage(Renderer renderer, TextureAsset texture, float regX, float regY, float regWidth, float regHeight, float x, float y, float width, float height, float z, Color color) {

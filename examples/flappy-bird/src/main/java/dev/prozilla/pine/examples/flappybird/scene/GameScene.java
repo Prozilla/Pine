@@ -18,10 +18,10 @@ import dev.prozilla.pine.examples.flappybird.component.BackgroundScript;
 import dev.prozilla.pine.examples.flappybird.component.PipesScript;
 import dev.prozilla.pine.examples.flappybird.component.PlayerScript;
 import dev.prozilla.pine.examples.flappybird.controller.GameOverController;
+import dev.prozilla.pine.examples.flappybird.controller.ScoreController;
 import dev.prozilla.pine.examples.flappybird.entity.GroundPrefab;
 import dev.prozilla.pine.examples.flappybird.entity.PipesPrefab;
 import dev.prozilla.pine.examples.flappybird.entity.PlayerPrefab;
-import dev.prozilla.pine.examples.flappybird.entity.ScorePrefab;
 
 public class GameScene extends SceneBase {
 	
@@ -58,7 +58,6 @@ public class GameScene extends SceneBase {
 		
 		// Create prefabs for entities
 		PlayerPrefab playerPrefab = new PlayerPrefab();
-		ScorePrefab scorePrefab = new ScorePrefab(font, this);
 		GroundPrefab groundPrefab = new GroundPrefab();
 		pipesPrefab = new PipesPrefab();
 		
@@ -81,11 +80,13 @@ public class GameScene extends SceneBase {
 		
 		// Create user interface
 		Entity nodeRoot = addEntity(new NodeRootPrefab());
-		nodeRoot.addChild(scorePrefab);
+		
+		View scoreView = AssetPools.views.load("view/score.html");
+		scoreView.controller = new ScoreController(this);
+		scoreView.instantiate(nodeRoot);
 		
 		View gameOverView = AssetPools.views.load("view/game-over.html");
-		gameOverView.prefab.getStyleSheets().getFirst().addFontFamily("flappy-bird", font);
-		gameOverView.addController(new GameOverController(this));
+		gameOverView.controller = new GameOverController(this);
 		gameOverMenu = gameOverView.instantiate(nodeRoot);
 		gameOverMenu.setActive(false);
 		

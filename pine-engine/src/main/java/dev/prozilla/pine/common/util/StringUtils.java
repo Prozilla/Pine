@@ -2,6 +2,9 @@ package dev.prozilla.pine.common.util;
 
 import org.jetbrains.annotations.Contract;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class StringUtils {
 	
 	private StringUtils() {}
@@ -88,6 +91,41 @@ public final class StringUtils {
 	public static boolean containsOnce(String string, String query) {
 		int index = string.indexOf(query);
 		return index >= 0 && index == string.lastIndexOf(query);
+	}
+	
+	/**
+	 * Splits a string on whitespaces outside of parentheses.
+	 * @param input The string to split
+	 * @return The tokens in the string.
+	 */
+	public static List<String> tokenize(String input) {
+		List<String> tokens = new ArrayList<>(4);
+		int depth = 0;
+		int start = -1;
+		
+		for (int i = 0; i < input.length(); i++) {
+			char character = input.charAt(i);
+			if (character == '(') {
+				depth++;
+			} else if (character == ')') {
+				depth--;
+			}
+			
+			if (depth == 0 && Character.isWhitespace(character)) {
+				if (start >= 0) {
+					tokens.add(input.substring(start, i));
+					start = -1;
+				}
+			} else if (start < 0) {
+				start = i;
+			}
+		}
+		
+		if (start >= 0) {
+			tokens.add(input.substring(start));
+		}
+		
+		return tokens;
 	}
 	
 }

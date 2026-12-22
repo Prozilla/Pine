@@ -57,8 +57,8 @@ public abstract class Storage implements Initializable, Destructible, Transceiva
 		if (isInitialized) {
 			return;
 		}
-		load();
 		
+		load();
 		isInitialized = true;
 	}
 	

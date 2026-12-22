@@ -1,31 +1,35 @@
 package dev.prozilla.pine.core.system.standard.script;
 
 import dev.prozilla.pine.core.Application;
-import dev.prozilla.pine.core.ApplicationMode;
 import dev.prozilla.pine.core.component.RenderLayer;
 import dev.prozilla.pine.core.component.script.Script;
 import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.scene.Scene;
 import dev.prozilla.pine.core.state.input.Input;
-import org.junit.jupiter.api.Assertions;
+import dev.prozilla.pine.test.MockApplication;
+import dev.prozilla.pine.test.TestLoggingExtension;
+import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@ExtendWith(TestLoggingExtension.class)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class ScriptSystemsTest {
 	
 	@Test
 	void testSharedQuerySortingAndLateUpdate() {
-		Application application = new Application("ScriptTest", 800, 600, new Scene(), 60, ApplicationMode.HEADLESS);
-		application.getConfig().logging.errorHandler.setValue(Assertions::fail);
+		Application application = new MockApplication();
 		application.init();
 		
 		Scene scene = application.getCurrentScene();
 		List<String> inputOrder = new ArrayList<>();
-		List<String> updateEvents = new ArrayList<>();
+		List<String> updateOrder = new ArrayList<>();
 		
 		Entity first = scene.addEntity(new Entity(scene, "First"));
 		first.addComponent(new RenderLayer());
@@ -35,69 +39,61 @@ public class ScriptSystemsTest {
 		first.addComponent(new Script() {
 			@Override
 			public void input(Input input, float deltaTime) {
-				inputOrder.add("First");
+				inputOrder.add("first#input");
 			}
 			
 			@Override
 			public void update(float deltaTime) {
-				updateEvents.add("update:First");
+				updateOrder.add("first#update");
 				
-				// Spawn a dependent script during update and trigger sortEntities() mid-iteration
-				Entity spawned = scene.addEntity(new Entity(scene, "Spawned"));
-				spawned.addComponent(new RenderLayer());
-				spawned.transform.position.z = 0.5f;
-				spawned.addComponent(new Script() {
+				// Spawn a dependent script and trigger sortEntities() during iteration
+				Entity third = scene.addEntity(new Entity(scene, "Third"));
+				third.addComponent(new RenderLayer());
+				third.transform.position.z = 0.5f;
+				third.addComponent(new Script() {
 					@Override
 					public void lateUpdate(float deltaTime) {
-						updateEvents.add("lateUpdate:Spawned");
+						updateOrder.add("third#lateUpdate");
 					}
 				});
 				
-				first.transform.position.z = 0.8f;
-				second.transform.position.z = 0.2f;
+				first.transform.position.z = 0.75f;
+				second.transform.position.z = 0.25f;
 				scene.getSystemManager().sortEntities();
 			}
 			
 			@Override
 			public void lateUpdate(float deltaTime) {
-				updateEvents.add("lateUpdate:First");
+				updateOrder.add("first#lateUpdate");
 			}
 		});
 		
 		second.addComponent(new Script() {
 			@Override
 			public void input(Input input, float deltaTime) {
-				inputOrder.add("Second");
+				inputOrder.add("second#input");
 			}
 			
 			@Override
 			public void update(float deltaTime) {
-				updateEvents.add("update:Second");
+				updateOrder.add("second#update");
 			}
 			
 			@Override
 			public void lateUpdate(float deltaTime) {
-				updateEvents.add("lateUpdate:Second");
+				updateOrder.add("second#lateUpdate");
 			}
 		});
 		
-		// Sort ascending by z: First (0.2) then Second (0.8)
-		first.transform.position.z = 0.2f;
-		second.transform.position.z = 0.8f;
+		first.transform.position.z = 0.25f;
+		second.transform.position.z = 0.75f;
 		scene.getSystemManager().sortEntities();
 		
 		application.input(1f / 60f);
 		application.update(1f / 60f);
 		
-		// ScriptInputHandler iterates the shared +z query in reverse (-z: front-to-back)
-		assertEquals(List.of("Second", "First"), inputOrder);
-		
-		// Both update() calls run without mid-iteration shuffling, then all lateUpdate() calls
-		// run in the new +z order (Second 0.2, Spawned 0.5, First 0.8), including the newly spawned script
-		assertEquals(
-			List.of("update:First", "update:Second", "lateUpdate:Second", "lateUpdate:Spawned", "lateUpdate:First"),
-			updateEvents
-		);
+		assertEquals(List.of("second#input", "first#input"), inputOrder, "input events should happen in the reverse order of z-indices");
+		assertEquals(List.of("first#update", "second#update", "second#lateUpdate", "third#lateUpdate", "first#lateUpdate"), updateOrder, "update order should not be interrupted");
 		
 		application.destroy();
 	}

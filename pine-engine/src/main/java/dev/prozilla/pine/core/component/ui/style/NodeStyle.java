@@ -14,10 +14,12 @@ public class NodeStyle extends NodeStyleBase {
 	
 	private StyledColorProperty colorProperty;
 	private StyledColorProperty backgroundColorProperty;
-	private StyledDualDimensionProperty sizeProperty;
-	private StyledDualDimensionProperty paddingProperty;
-	private StyledDualDimensionProperty marginProperty;
-	private StyledGridAlignmentProperty anchorProperty;
+	private StyledDimensionProperty widthProperty;
+	private StyledDimensionProperty heightProperty;
+	private StyledQuadDimensionProperty paddingProperty;
+	private StyledQuadDimensionProperty marginProperty;
+	private StyledPositionProperty positionProperty;
+	private StyledQuadDimensionProperty insetProperty;
 	private StyledCursorProperty cursorProperty;
 	private StyledDimensionProperty borderWidthProperty;
 	private StyledLineStyleProperty borderStyleProperty;
@@ -26,6 +28,7 @@ public class NodeStyle extends NodeStyleBase {
 	private StyledLineStyleProperty outlineStyleProperty;
 	private StyledColorProperty outlineColorProperty;
 	private StyledDimensionProperty outlineOffsetProperty;
+	private StyledBoxSizingProperty boxSizingProperty;
 	
 	public NodeStyle(AnimationData animationData, Node node) {
 		this(animationData, node, null);
@@ -39,12 +42,15 @@ public class NodeStyle extends NodeStyleBase {
 	protected void createProperties() {
 		StyleSheet styleSheet = StyleSheet.mergeAll(getStyleSheets());
 		
+		// TODO: Replace with list of properties
 		setColorProperty(styleSheet.createColorProperty(node));
 		setBackgroundColorProperty(styleSheet.createBackgroundColorProperty(node));
-		setSizeProperty(styleSheet.createSizeProperty(node));
+		setWidthProperty(styleSheet.createWidthProperty(node));
+		setHeightProperty(styleSheet.createHeightProperty(node));
 		setPaddingProperty(styleSheet.createPaddingProperty(node));
 		setMarginProperty(styleSheet.createMarginProperty(node));
-		setAnchorProperty(styleSheet.createAnchorProperty(node));
+		setPositionProperty(styleSheet.createPositionProperty(node));
+		setInsetProperty(styleSheet.createInsetProperty(node));
 		setCursorProperty(styleSheet.createCursorProperty(node));
 		setBorderWidthProperty(styleSheet.createBorderWidthProperty(node));
 		setBorderStyleProperty(styleSheet.createBorderStyleProperty(node));
@@ -53,6 +59,7 @@ public class NodeStyle extends NodeStyleBase {
 		setOutlineStyleProperty(styleSheet.createOutlineStyleProperty(node));
 		setOutlineColorProperty(styleSheet.createOutlineColorProperty(node));
 		setOutlineOffsetProperty(styleSheet.createOutlineOffsetProperty(node));
+		setBoxSizingProperty(styleSheet.createBoxSizingProperty(node));
 	}
 	
 	public StyledColorProperty getColorProperty() {
@@ -71,36 +78,52 @@ public class NodeStyle extends NodeStyleBase {
 		this.backgroundColorProperty = changeProperty(this.backgroundColorProperty, backgroundColorProperty);
 	}
 	
-	public StyledDualDimensionProperty getSizeProperty() {
-		return sizeProperty;
+	public StyledDimensionProperty getWidthProperty() {
+		return widthProperty;
 	}
 	
-	public void setSizeProperty(StyledDualDimensionProperty sizeProperty) {
-		this.sizeProperty = changeProperty(this.sizeProperty, sizeProperty);
+	public void setWidthProperty(StyledDimensionProperty widthProperty) {
+		this.widthProperty = changeProperty(this.widthProperty, widthProperty);
 	}
 	
-	public StyledDualDimensionProperty getPaddingProperty() {
+	public StyledDimensionProperty getHeightProperty() {
+		return heightProperty;
+	}
+	
+	public void setHeightProperty(StyledDimensionProperty heightProperty) {
+		this.heightProperty = changeProperty(this.heightProperty, heightProperty);
+	}
+	
+	public StyledQuadDimensionProperty getPaddingProperty() {
 		return paddingProperty;
 	}
 	
-	public void setPaddingProperty(StyledDualDimensionProperty paddingProperty) {
+	public void setPaddingProperty(StyledQuadDimensionProperty paddingProperty) {
 		this.paddingProperty = changeProperty(this.paddingProperty, paddingProperty);
 	}
 	
-	public StyledDualDimensionProperty getMarginProperty() {
+	public StyledQuadDimensionProperty getMarginProperty() {
 		return marginProperty;
 	}
 	
-	public void setMarginProperty(StyledDualDimensionProperty marginProperty) {
+	public void setMarginProperty(StyledQuadDimensionProperty marginProperty) {
 		this.marginProperty = changeProperty(this.marginProperty, marginProperty);
 	}
 	
-	public StyledGridAlignmentProperty getAnchorProperty() {
-		return anchorProperty;
+	public StyledPositionProperty getPositionProperty() {
+		return positionProperty;
 	}
 	
-	public void setAnchorProperty(StyledGridAlignmentProperty anchorProperty) {
-		this.anchorProperty = changeProperty(this.anchorProperty, anchorProperty);
+	public void setPositionProperty(StyledPositionProperty positionProperty) {
+		this.positionProperty = changeProperty(this.positionProperty, positionProperty);
+	}
+	
+	public StyledQuadDimensionProperty getInsetProperty() {
+		return insetProperty;
+	}
+	
+	public void setInsetProperty(StyledQuadDimensionProperty insetProperty) {
+		this.insetProperty = changeProperty(this.insetProperty, insetProperty);
 	}
 	
 	public StyledCursorProperty getCursorProperty() {
@@ -165,6 +188,14 @@ public class NodeStyle extends NodeStyleBase {
 	
 	public void setOutlineOffsetProperty(StyledDimensionProperty outlineOffsetProperty) {
 		this.outlineOffsetProperty = changeProperty(this.outlineOffsetProperty, outlineOffsetProperty);
+	}
+	
+	public StyledBoxSizingProperty getBoxSizingProperty() {
+		return boxSizingProperty;
+	}
+	
+	public void setBoxSizingProperty(StyledBoxSizingProperty boxSizingProperty) {
+		this.boxSizingProperty = changeProperty(this.boxSizingProperty, boxSizingProperty);
 	}
 	
 }

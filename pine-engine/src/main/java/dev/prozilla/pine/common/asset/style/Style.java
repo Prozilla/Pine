@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Represents a collection of rules for a single style property of a node.
+ * A collection of rules for a single style property of a node.
  * @param <T> The type of the property
  */
 public class Style<T, A extends AdaptiveProperty<T, ?>> {

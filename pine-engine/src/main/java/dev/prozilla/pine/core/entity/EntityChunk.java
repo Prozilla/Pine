@@ -25,6 +25,8 @@ public class EntityChunk implements Printable {
 	
 	/** Indicates whether the entity and its matching components are active. */
 	private boolean isActive;
+	/** Indicates whether the entity has been initialized. */
+	public boolean isInitialized;
 	
 	@SafeVarargs
 	public EntityChunk(Class<? extends Component>... componentTypes) {
@@ -37,6 +39,7 @@ public class EntityChunk implements Printable {
 		}
 		
 		isActive = false;
+		isInitialized = false;
 	}
 	
 	/**

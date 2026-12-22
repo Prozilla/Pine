@@ -3,7 +3,6 @@ package dev.prozilla.pine.core.system.standard.ui.input;
 import dev.prozilla.pine.common.math.MathUtils;
 import dev.prozilla.pine.common.math.vector.Vector2f;
 import dev.prozilla.pine.common.system.Color;
-import dev.prozilla.pine.core.component.Transform;
 import dev.prozilla.pine.core.component.ui.Node;
 import dev.prozilla.pine.core.component.ui.TextInputNode;
 import dev.prozilla.pine.core.component.ui.TextNode;
@@ -22,7 +21,6 @@ public final class TextInputRenderer extends RenderSystem {
 	
 	@Override
 	protected void process(EntityChunk chunk, Renderer renderer) {
-		Transform transform = chunk.getTransform();
 		TextInputNode textInputNode = chunk.getComponent(TextInputNode.class);
 		TextNode textNode = chunk.getComponent(TextNode.class);
 		Node node = chunk.getComponent(Node.class);
@@ -31,8 +29,8 @@ public final class TextInputRenderer extends RenderSystem {
 			return;
 		}
 		
-		float x = node.currentPosition.x + node.getBoxX();
-		float y = node.currentPosition.y + node.getBoxY();
+		float x = node.getBoxLeft();
+		float y = node.getBoxBottom();
 		
 		if (textInputNode.getTextProperty().isEmpty() && textInputNode.placeholderNode != null) {
 			TextRenderer.renderText(renderer, textInputNode.placeholderTextNode, x, y, node.currentInnerSize.x, node.currentInnerSize.y, textInputNode.placeholderNode.color);
@@ -49,7 +47,7 @@ public final class TextInputRenderer extends RenderSystem {
 		float cursorX = x + cursorOffset;
 		
 		// Clamp cursor position
-		float visibleTextWidth = node.currentInnerSize.x - node.getBoxX() * 2f;
+		float visibleTextWidth = node.currentInnerSize.x - node.getBoxLeft() - node.getBoxRight();
 		if (cursorOffset + textNode.getOffsetX() > visibleTextWidth) {
 			if (textNode.offset == null) {
 				textNode.offset = new Vector2f();
@@ -74,11 +72,11 @@ public final class TextInputRenderer extends RenderSystem {
 			float selectionLeft = Math.min(cursorScreenX, clampedAnchorX);
 			float selectionWidth = Math.abs(cursorScreenX - clampedAnchorX);
 			
-			renderer.drawRect(selectionLeft, y, transform.position.z, selectionWidth, textNode.getFontSize(), new Color(0, 96, 223).setAlpha(0.5f));
+			renderer.drawRect(selectionLeft, y, 0, selectionWidth, textNode.getFontSize(), new Color(0, 96, 223).setAlpha(0.5f));
 		}
 		
 		// Draw cursor
-		renderer.drawRect(cursorX + textNode.getOffsetX(), y, transform.position.z, 2, textNode.getFontSize(), node.color);
+		renderer.drawRect(cursorX + textNode.getOffsetX(), y, 0, 2, textNode.getFontSize(), node.color);
 	}
 	
 }

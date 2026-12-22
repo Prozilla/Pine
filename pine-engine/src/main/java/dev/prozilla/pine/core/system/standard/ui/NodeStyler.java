@@ -1,5 +1,6 @@
 package dev.prozilla.pine.core.system.standard.ui;
 
+import dev.prozilla.pine.common.math.dimension.DualDimension;
 import dev.prozilla.pine.core.component.ui.Node;
 import dev.prozilla.pine.core.component.ui.style.NodeStyle;
 import dev.prozilla.pine.core.entity.EntityChunk;
@@ -22,8 +23,17 @@ public final class NodeStyler extends UpdateSystem {
 		if (nodeStyle.getBackgroundColorProperty() != null) {
 			node.backgroundColor = nodeStyle.getBackgroundColorProperty().getValue();
 		}
-		if (nodeStyle.getSizeProperty() != null) {
-			node.size = nodeStyle.getSizeProperty().getValue();
+		if (nodeStyle.getWidthProperty() != null) {
+			if (node.size == null) {
+				node.size = DualDimension.auto();
+			}
+			node.size.x = nodeStyle.getWidthProperty().getValue();
+		}
+		if (nodeStyle.getHeightProperty() != null) {
+			if (node.size == null) {
+				node.size = DualDimension.auto();
+			}
+			node.size.y = nodeStyle.getHeightProperty().getValue();
 		}
 		if (nodeStyle.getPaddingProperty() != null) {
 			node.padding = nodeStyle.getPaddingProperty().getValue();
@@ -31,8 +41,11 @@ public final class NodeStyler extends UpdateSystem {
 		if (nodeStyle.getMarginProperty() != null) {
 			node.margin = nodeStyle.getMarginProperty().getValue();
 		}
-		if (nodeStyle.getAnchorProperty() != null && (!node.isInLayout() || node.absolutePosition)) {
-			node.anchor = nodeStyle.getAnchorProperty().getValue();
+		if (nodeStyle.getPositionProperty() != null) {
+			node.position = nodeStyle.getPositionProperty().getValue();
+		}
+		if (nodeStyle.getInsetProperty() != null) {
+			node.inset = nodeStyle.getInsetProperty().getValue();
 		}
 		if (nodeStyle.getCursorProperty() != null) {
 			node.cursor = nodeStyle.getCursorProperty().getValue();
@@ -57,6 +70,9 @@ public final class NodeStyler extends UpdateSystem {
 		}
 		if (nodeStyle.getOutlineOffsetProperty() != null) {
 			node.outlineOffset = nodeStyle.getOutlineOffsetProperty().getValue();
+		}
+		if (nodeStyle.getBoxSizingProperty() != null) {
+			node.boxSizing = nodeStyle.getBoxSizingProperty().getValue();
 		}
 	}
 }

@@ -25,8 +25,8 @@ public abstract class SystemBase {
 	private Class<? extends Component>[] excludedComponentTypes;
 	/** Query that entities must match in order to be processed by this system. */
 	private EntityQuery query;
-	/** When set to <code>true</code>, this system will only process each entity once. */
-	private final boolean runOnce;
+	/** When set to <code>false</code>, this system will only process each entity once during each active period. */
+	private final boolean allowRepeats;
 	/** When set to <code>false</code>, this system will not process entities when the application is paused. */
 	private boolean runWhenPaused;
 	private String entityTag;
@@ -41,17 +41,17 @@ public abstract class SystemBase {
 	protected Application application;
 	protected Logger logger;
 	
-	protected static final Comparator<EntityChunk> Z_COMPARATOR = Comparator.comparingDouble((a) -> a.getTransform().position.z);
+	protected static final Comparator<EntityChunk> Z_COMPARATOR = Comparator.comparingDouble((a) -> a.getTransform().getGlobalZ());
 	
 	public SystemBase(Class<? extends Component>[] componentTypes) {
-		this(componentTypes, false);
+		this(componentTypes, true);
 	}
 	
-	public SystemBase(Class<? extends Component>[] componentTypes, boolean runOnce) {
+	public SystemBase(Class<? extends Component>[] componentTypes, boolean allowRepeats) {
 		Checks.isNotNull(componentTypes, "componentTypes");
 		
 		includedComponentTypes = componentTypes;
-		this.runOnce = runOnce;
+		this.allowRepeats = allowRepeats;
 		runWhenPaused = true;
 		
 		processedEntityIds = new HashSet<>();
@@ -110,7 +110,7 @@ public abstract class SystemBase {
 	}
 	
 	protected EntityQuery createQuery() {
-		return scene.getQueryPool().getQuery(includedComponentTypes, excludedComponentTypes, runOnce, entityTag);
+		return scene.getQueryPool().getQuery(includedComponentTypes, excludedComponentTypes, !allowRepeats, entityTag);
 	}
 	
 	/**
@@ -118,7 +118,7 @@ public abstract class SystemBase {
 	 * @see EntityQuery
 	 */
 	public void register(Entity entity) {
-		if (query == null || !query.register(entity) || !runOnce || processedEntityIds.contains(entity.id)) {
+		if (query == null || !query.register(entity) || allowRepeats || processedEntityIds.contains(entity.id)) {
 			return;
 		}
 		
@@ -132,7 +132,7 @@ public abstract class SystemBase {
 	 * @see EntityQuery
 	 */
 	public void unregister(Entity entity) {
-		if (runOnce) {
+		if (!allowRepeats) {
 			processedEntityIds.remove(entity.id);
 		}
 		
@@ -227,7 +227,7 @@ public abstract class SystemBase {
 		Checks.isNotNull(entityChunk, "entityChunk");
 		Checks.isNotNull(action, "action");
 		
-		if (!entityChunk.isActive() || (runOnce && processedEntityIds.contains(entityChunk.getEntity().id))) {
+		if (!entityChunk.isActive() || (!allowRepeats && processedEntityIds.contains(entityChunk.getEntity().id))) {
 			return;
 		}
 		
@@ -239,7 +239,7 @@ public abstract class SystemBase {
 				application.stop();
 			}
 		} finally {
-			if (runOnce) {
+			if (!allowRepeats) {
 				processedEntityIds.add(entityChunk.getEntity().id);
 			}
 		}

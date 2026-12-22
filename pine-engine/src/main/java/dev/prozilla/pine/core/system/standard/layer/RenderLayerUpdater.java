@@ -10,6 +10,7 @@ import java.util.List;
 
 public class RenderLayerUpdater extends UpdateSystemBase {
 	
+	private final List<RenderLayer> rootLayers;
 	private int maxZIndex;
 	private float depthMultiplier;
 
@@ -20,6 +21,7 @@ public class RenderLayerUpdater extends UpdateSystemBase {
 	public RenderLayerUpdater(float depthMultiplier) {
 		super(RenderLayer.class);
 		this.depthMultiplier = depthMultiplier;
+		rootLayers = new ArrayList<>();
 	}
 	
 	public float getDepthMultiplier() {
@@ -49,7 +51,7 @@ public class RenderLayerUpdater extends UpdateSystemBase {
 			return;
 		}
 		
-		List<RenderLayer> rootLayers = new ArrayList<>();
+		rootLayers.clear();
 		for (EntityChunk chunk : getChunks()) {
 			RenderLayer layer = chunk.getComponent(RenderLayer.class);
 			if (isRootLayer(layer)) {
@@ -81,13 +83,10 @@ public class RenderLayerUpdater extends UpdateSystemBase {
 			return;
 		}
 		
-		for (EntityChunk chunk : getChunks()) {
-			RenderLayer layer = chunk.getComponent(RenderLayer.class);
-			if (maxZIndex == 0) {
-				layer.getTransform().position.z = 0;
-			} else {
-				layer.getTransform().position.z = ((float)layer.getzIndex() / maxZIndex) * depthMultiplier;
-			}
+		for (RenderLayer rootLayer : rootLayers) {
+			Transform parent = rootLayer.getTransform().parent;
+			float parentGlobalZ = parent != null ? parent.getGlobalZ() : 0f;
+			rootLayer.updateDepth(maxZIndex, depthMultiplier, parentGlobalZ);
 		}
 		
 		if (scene.getSystemManager() != null) {

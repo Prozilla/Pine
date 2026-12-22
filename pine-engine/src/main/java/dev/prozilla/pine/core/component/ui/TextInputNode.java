@@ -85,8 +85,8 @@ public class TextInputNode extends Component {
 	}
 	
 	private void handleTextChange(String text) {
-		if (textNode != null && text != null) {
-			textNode.setText(text);
+		if (textNode != null && text != null && textNode.setText(text)) {
+			textNode.node.invoke(NodeEvent.Type.INPUT);
 		}
 		updateCursor();
 	}

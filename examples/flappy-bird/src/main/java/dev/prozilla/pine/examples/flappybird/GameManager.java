@@ -16,13 +16,6 @@ public class GameManager extends ApplicationManager {
 	
 	public GameManager(Application application) {
 		super(application);
-		
-		// Initialize settings
-		seed = application.getLocalStorage().getInt("seed", 1);
-		playerVariant = 0;
-		pipeVariant = 0;
-		backgroundVariant = 0;
-		
 		instance = this;
 	}
 	
@@ -31,6 +24,12 @@ public class GameManager extends ApplicationManager {
 		super.onInit(window);
 		
 		AssetPools.textures.createTextureArray(96, 96);
+		
+		// Initialize settings
+		seed = application.getLocalStorage().getInt("seed", 1);
+		playerVariant = 0;
+		pipeVariant = 0;
+		backgroundVariant = 0;
 	}
 	
 }

@@ -1,0 +1,19 @@
+h1, p, button, input {
+	font-family: flappy-bird;
+}
+
+h1 {
+	font-size: 48px;
+}
+
+p, input {
+	font-size: 24px;
+}
+
+button {
+	font-size: 32px;
+}
+
+h1, p {
+	margin: 0;
+}

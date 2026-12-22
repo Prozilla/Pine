@@ -19,7 +19,7 @@ public class TestUtils {
 		
 		String className = original.getClass().getSimpleName();
 		assertEquals(original, clone, String.format("clone of %s should be equal", className));
-		assertFalse(original.equals(null), "Object should not equal null");
+		assertFalse(original.equals(null), "object should not equal null");
 	}
 	
 	/**
@@ -46,7 +46,7 @@ public class TestUtils {
 	
 	public static <O> void testParserFailure(String input, String expectedError, Parser<O> parser) {
 		if (parser.parse(input)) {
-			fail("Parser should fail, but succeeded with result: " + parser.getResult());
+			fail("parser should fail, but succeeded with result: " + parser.getResult());
 			return;
 		}
 		
@@ -66,7 +66,7 @@ public class TestUtils {
 	public static <O> void testToString(O original, Parser<O> parser) {
 	    String string = original.toString();
 		if (!parser.parse(string)) {
-			fail(parser.getError());
+			fail("parser should not fail: " + parser.getError());
 			return;
 		}
 		

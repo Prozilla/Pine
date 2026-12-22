@@ -18,9 +18,11 @@ public final class TextResizer extends UpdateSystem {
 		TextNode textNode = chunk.getComponent(TextNode.class);
 		Node node = chunk.getComponent(Node.class);
 		
-		if (node.size.isZero(node)) {
-			node.currentInnerSize.x = textNode.size.x + node.getBoxX() * 2;
-			node.currentInnerSize.y = textNode.size.y + node.getBoxY() * 2;
+		if (node.getWidth() == 0) {
+			node.currentInnerSize.x = textNode.size.x + node.getBoxLeft() + node.getBoxRight();
+		}
+		if (node.getHeight() == 0) {
+			node.currentInnerSize.y = textNode.size.y + node.getBoxTop() + node.getBoxBottom();
 		}
 	}
 }

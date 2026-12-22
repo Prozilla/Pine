@@ -25,13 +25,14 @@ import java.util.StringJoiner;
  *
  * <p>If a transition rule applies to this property, it will start a transition whenever its value changes.</p>
  */
+// TODO: Optimize list of rules (delete and merge)
 public abstract class StyledProperty<T, P extends Property<T>, A extends AdaptiveProperty<T, P>, R extends TransitionedProperty<T>> implements Property<T>, Animatable, Printable {
 	
-	protected final StyledPropertyKey<T> name;
+	protected final StyledPropertyKey<T> key;
 	protected final @NotNull Node node;
 	
 	protected final @NotNull List<StyleRule<T>> rules;
-	private StyleRule<T> currentRule;
+	private List<StyleRule<T>> currentRules;
 	protected A adaptiveProperty;
 	private final @NotNull A fallbackProperty;
 	
@@ -47,8 +48,8 @@ public abstract class StyledProperty<T, P extends Property<T>, A extends Adaptiv
 	 * @param rules The rules that determine the value of this property
 	 * @param defaultValue The initial value of this property. Also used when no rule is applied.
 	 */
-	public StyledProperty(StyledPropertyKey<T> name, Node node, List<StyleRule<T>> rules, A defaultValue) {
-		this(name, node, rules, defaultValue, null);
+	public StyledProperty(StyledPropertyKey<T> key, Node node, List<StyleRule<T>> rules, A defaultValue) {
+		this(key, node, rules, defaultValue, null);
 	}
 	
 	/**
@@ -58,8 +59,8 @@ public abstract class StyledProperty<T, P extends Property<T>, A extends Adaptiv
 	 * @param defaultValue The initial value of this property. Also used when no rule is applied.
 	 * @param transitionRules The rules that determine how the value of this property transitions when changed
 	 */
-	public StyledProperty(StyledPropertyKey<T> name, Node node, List<StyleRule<T>> rules, A defaultValue, List<StyleRule<AnimationCurve>> transitionRules) {
-		this.name = name;
+	public StyledProperty(StyledPropertyKey<T> key, Node node, List<StyleRule<T>> rules, A defaultValue, List<StyleRule<AnimationCurve>> transitionRules) {
+		this.key = key;
 		this.node = Checks.isNotNull(node, "node");
 		this.rules = rules != null ? new ArrayList<>(rules) : new ArrayList<>();
 		this.adaptiveProperty = Checks.isNotNull(defaultValue, "defaultValue");
@@ -100,13 +101,16 @@ public abstract class StyledProperty<T, P extends Property<T>, A extends Adaptiv
 	}
 	
 	protected void applyRules() {
-		StyleRule<T> rule = getBestMatch(rules);
-		if (Objects.equals(rule, currentRule)) {
+		List<StyleRule<T>> rules = getMatchingRules(this.rules);
+		if (Objects.equals(rules, currentRules)) {
 			return;
 		}
-		currentRule = rule;
+		currentRules = rules;
 		
-		T value = rule != null ? rule.value() : getDefaultValue();
+		T value = getDefaultValue();
+		for (StyleRule<T> rule : rules) {
+			value = rule.apply(value);
+		}
 		
 		if (transitionedProperty != null) {
 			transitionedProperty.transitionToValue(value);
@@ -123,8 +127,8 @@ public abstract class StyledProperty<T, P extends Property<T>, A extends Adaptiv
 		return fallbackProperty;
 	}
 	
-	public StyledPropertyKey<T> getName() {
-		return name;
+	public StyledPropertyKey<T> getKey() {
+		return key;
 	}
 	
 	public List<StyleSheet> getSources() {
@@ -163,8 +167,8 @@ public abstract class StyledProperty<T, P extends Property<T>, A extends Adaptiv
 			return;
 		}
 		
-		if (transitionedProperty == null || !transitionedProperty.getCurve().equals(transitionRule.value())) {
-			transitionedProperty = createTransitionedProperty(adaptiveProperty.getValue(), transitionRule.value());
+		if (transitionedProperty == null || !transitionedProperty.getCurve().equals(transitionRule.getValue())) {
+			transitionedProperty = createTransitionedProperty(adaptiveProperty.getValue(), transitionRule.getValue());
 			if (transitionedProperty != null) {
 				setAdaptiveProperty(createAdaptiveProperty(transitionedProperty));
 			}
@@ -196,6 +200,33 @@ public abstract class StyledProperty<T, P extends Property<T>, A extends Adaptiv
 		return bestMatch;
 	}
 	
+	protected List<StyleRule<T>> getMatchingRules(List<StyleRule<T>> rules) {
+		List<StyleRule<T>> matchingRules = new ArrayList<>();
+		for (StyleRule<T> rule : rules) {
+			if (rule.matches(node)) {
+				matchingRules.add(rule);
+			}
+		}
+		
+		matchingRules.sort(this::compareRules);
+		
+		if (matchingRules.equals(currentRules)) {
+			return currentRules;
+		}
+		
+		return matchingRules;
+	}
+	
+	private <U> int compareRules(StyleRule<U> ruleA, StyleRule<U> ruleB) {
+		if (ruleA.isDefault() && !ruleB.isDefault()) {
+			return -1;
+		} else if (!ruleA.isDefault() && ruleB.isDefault()) {
+			return 1;
+		}
+		
+		return ruleA.getSpecificity(node) - ruleB.getSpecificity(node);
+	}
+	
 	protected void setAdaptiveProperty(A adaptiveProperty) {
 		if (this.adaptiveProperty == adaptiveProperty) {
 			return;
@@ -224,10 +255,9 @@ public abstract class StyledProperty<T, P extends Property<T>, A extends Adaptiv
 		StringJoiner stringJoiner = new StringJoiner(" ");
 		
 		for (StyleRule<T> rule : rules) {
-			stringJoiner.add(rule.selector().toString());
+			stringJoiner.add(rule.getSelector().toString());
 			stringJoiner.add("{");
-			stringJoiner.add(name + ":");
-			stringJoiner.add(rule.value().toString() + ";");
+			stringJoiner.add(rule.formatProperty(key));
 			stringJoiner.add("}");
 		}
 		

@@ -13,7 +13,6 @@ public class GoalCounterPrefab extends LayoutPrefab {
 		setName("GoalCounter");
 		addClass("goal-counter");
 		addStyleSheet(styleSheet);
-		setAbsolutePosition(true);
 		
 		TextPrefab textPrefab = new TextPrefab("0/0");
 		textPrefab.setFont(GameManager.instance.font);

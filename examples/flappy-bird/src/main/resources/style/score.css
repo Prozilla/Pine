@@ -1,0 +1,9 @@
+.score {
+	position: fixed;
+	top: 16px;
+	right: 16px;
+	color: white;
+	margin: 16px;
+	cursor: default;
+	font-size: 48px;
+}

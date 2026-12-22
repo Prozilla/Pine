@@ -24,57 +24,53 @@ public final class LayoutNodeResizer extends UpdateSystem {
 	
 	public static void resizeLayoutNode(LayoutNode layoutNode, Node parentNode) {
 		// New inner size of the node without padding
-		float innerWidth = 0, innerHeight = 0;
+		boolean hasWidth = parentNode.getWidth() != 0;
+		boolean hasHeight = parentNode.getHeight() != 0;
+		float innerWidth = hasWidth ? parentNode.getContentWidth() : 0;
+		float innerHeight = hasHeight ? parentNode.getContentHeight() : 0;
 		float currentGap = layoutNode.getGap();
 		
-		// Check if the node has a defined size;
-		if (parentNode.size != null) {
-			innerWidth = parentNode.size.computeX(parentNode);
-			innerHeight = parentNode.size.computeY(parentNode);
-		}
-		
-		// Calculate total outer size of all children
+		// Calculate total outer size of all children in normal flow
 		layoutNode.totalContentSize.set(0);
 		layoutNode.content.clear();
-		for (Node childNode : layoutNode.childNodes) {
-			if (!childNode.absolutePosition) {
+		int childCount = layoutNode.childNodes.size();
+		for (int i = 0; i < childCount; i++) {
+			Node childNode = layoutNode.childNodes.get(i);
+			if (!childNode.isOutOfFlow()) {
 				layoutNode.totalContentSize.add(childNode.currentOuterSize);
 				layoutNode.content.add(childNode);
 			}
 		}
 		
+		int contentCount = layoutNode.content.size();
+		
 		// Calculate width
-		if (innerWidth != 0) {
-			// Subtract padding to get inner size
-			innerWidth -= parentNode.getBoxX() * 2;
-			
+		if (hasWidth) {
 			// Logic for space between distribution
-			if (layoutNode.distribution == LayoutNode.Distribution.SPACE_BETWEEN && !layoutNode.childNodes.isEmpty()) {
+			if (layoutNode.distribution == LayoutNode.Distribution.SPACE_BETWEEN && contentCount > 0) {
 				float newGap = calculateSpaceBetweenGapWithFixedSize(layoutNode, innerHeight, innerWidth);
 				currentGap = Math.max(newGap, currentGap);
 			}
-		} else if (!layoutNode.childNodes.isEmpty()) {
+		} else if (contentCount > 0) {
 			float gap = currentGap;
 			
 			if (layoutNode.distribution == LayoutNode.Distribution.SPACE_BETWEEN) {
 				gap = 0;
 			}
 			
-			for (Node childNode : layoutNode.childNodes) {
-				if (childNode.absolutePosition) {
-					continue;
-				}
+			for (int i = 0; i < contentCount; i++) {
+				Node childNode = layoutNode.content.get(i);
 				
 				switch (layoutNode.direction) {
 					case UP:
 					case DOWN:
-						if (childNode.size.x.getUnit() != Unit.PERCENTAGE) {
+						if (childNode.size == null || childNode.size.x.getUnit() != Unit.PERCENTAGE) {
 							innerWidth = Math.max(innerWidth, childNode.currentOuterSize.x);
 						}
 						break;
 					case LEFT:
 					case RIGHT:
-						if (childNode.size.y.getUnit() != Unit.PERCENTAGE) {
+						if (childNode.size == null || childNode.size.x.getUnit() != Unit.PERCENTAGE) {
 							innerWidth += childNode.currentOuterSize.x + gap;
 						}
 						break;
@@ -91,26 +87,21 @@ public final class LayoutNodeResizer extends UpdateSystem {
 		}
 		
 		// Calculate height
-		if (innerHeight != 0) {
-			// Subtract padding to get inner size
-			innerHeight -= parentNode.getBoxY() * 2;
-			
+		if (hasHeight) {
 			// Logic for space between distribution
-			if (layoutNode.distribution == LayoutNode.Distribution.SPACE_BETWEEN && !layoutNode.childNodes.isEmpty()) {
+			if (layoutNode.distribution == LayoutNode.Distribution.SPACE_BETWEEN && contentCount > 0) {
 				float newGap = calculateSpaceBetweenGapWithFixedSize(layoutNode, innerHeight, innerWidth);
 				currentGap = Math.max(newGap, currentGap);
 			}
-		} else if (!layoutNode.childNodes.isEmpty()) {
+		} else if (contentCount > 0) {
 			float gap = currentGap;
 			
 			if (layoutNode.distribution == LayoutNode.Distribution.SPACE_BETWEEN) {
 				gap = 0;
 			}
 			
-			for (Node childNode : layoutNode.childNodes) {
-				if (childNode.absolutePosition) {
-					continue;
-				}
+			for (int i = 0; i < contentCount; i++) {
+				Node childNode = layoutNode.content.get(i);
 				
 				switch (layoutNode.direction) {
 					case UP:
@@ -138,12 +129,12 @@ public final class LayoutNodeResizer extends UpdateSystem {
 		layoutNode.innerSize.y = innerHeight;
 		
 		// Inner size of the node (with padding)
-		parentNode.currentInnerSize.x = layoutNode.innerSize.x + parentNode.getBoxX() * 2;
-		parentNode.currentInnerSize.y = layoutNode.innerSize.y + parentNode.getBoxY() * 2;
+		parentNode.currentInnerSize.x = layoutNode.innerSize.x + parentNode.getBoxLeft() + parentNode.getBoxRight();
+		parentNode.currentInnerSize.y = layoutNode.innerSize.y + parentNode.getBoxTop() + parentNode.getBoxBottom();
 		
 		// Outer size of the node (with margin)
-		parentNode.currentOuterSize.x = parentNode.currentInnerSize.x + parentNode.getMarginX() * 2;
-		parentNode.currentOuterSize.y = parentNode.currentInnerSize.y + parentNode.getMarginY() * 2;
+		parentNode.currentOuterSize.x = parentNode.currentInnerSize.x + parentNode.getMarginLeft() + parentNode.getMarginRight();
+		parentNode.currentOuterSize.y = parentNode.currentInnerSize.y + parentNode.getMarginTop() + parentNode.getMarginBottom();
 		
 		layoutNode.currentGap = currentGap;
 	}
@@ -155,10 +146,10 @@ public final class LayoutNodeResizer extends UpdateSystem {
 		
 		if (layoutNode.content.size() >= 2) {
 			float newGap;
-			if (layoutNode.direction.isVertical()) {
-				newGap = parentNode.size.computeY(parentNode) - parentNode.getBoxY() * 2 - layoutNode.totalContentSize.y;
+			if (layoutNode.direction.isHorizontal()) {
+				newGap = parentNode.getContentWidth() - layoutNode.totalContentSize.x;
 			} else {
-				newGap = parentNode.size.computeX(parentNode) - parentNode.getBoxX() * 2 - layoutNode.totalContentSize.x;
+				newGap = parentNode.getContentHeight() - layoutNode.totalContentSize.y;
 			}
 			newGap = newGap / (layoutNode.content.size() - 1);
 			
@@ -171,7 +162,7 @@ public final class LayoutNodeResizer extends UpdateSystem {
 	}
 	
 	private static float calculateSpaceBetweenGapWithFixedSize(LayoutNode layoutNode, float innerHeight, float innerWidth) {
-		float newGap = layoutNode.direction.isVertical() ? innerHeight - layoutNode.totalContentSize.y : innerWidth - layoutNode.totalContentSize.x;
+		float newGap = layoutNode.direction.isHorizontal() ? innerWidth - layoutNode.totalContentSize.x : innerHeight - layoutNode.totalContentSize.y;
 		return layoutNode.content.size() >= 2 ? newGap / (layoutNode.content.size() - 1) : 0;
 	}
 }

@@ -7,6 +7,7 @@ import dev.prozilla.pine.common.util.checks.Checks;
  * Represents a 2-dimensional direction.
  */
 public enum Direction {
+	/** Direction towards the positive y-axis. */
 	UP(0, 1, 90, "up") {
 		@Override
 		public Direction opposite() {
@@ -23,6 +24,7 @@ public enum Direction {
 			return Direction.LEFT;
 		}
 	},
+	/** Direction towards the negative y-axis. */
 	DOWN(0, -1, 270, "down") {
 		@Override
 		public Direction opposite() {
@@ -39,6 +41,7 @@ public enum Direction {
 			return Direction.RIGHT;
 		}
 	},
+	/** Direction towards the negative x-axis. */
 	LEFT(-1, 0, 180, "left") {
 		@Override
 		public Direction opposite() {
@@ -55,6 +58,7 @@ public enum Direction {
 			return Direction.DOWN;
 		}
 	},
+	/** Direction towards the positive x-axis. */
 	RIGHT(1, 0, 0, "right") {
 		@Override
 		public Direction opposite() {
@@ -86,10 +90,16 @@ public enum Direction {
 		this.string = string;
 	}
 	
+	/**
+	 * @return {@code true} if this direction goes along the y-axis.
+	 */
 	public boolean isVertical() {
 		return x == 0;
 	}
 	
+	/**
+	 * @return {@code true} if this direction goes along the x-axis.
+	 */
 	public boolean isHorizontal() {
 		return y == 0;
 	}

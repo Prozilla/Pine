@@ -2,6 +2,7 @@ package dev.prozilla.pine.core.system.standard.ui.layout;
 
 import dev.prozilla.pine.common.math.dimension.Dimension;
 import dev.prozilla.pine.common.math.dimension.DualDimension;
+import dev.prozilla.pine.common.math.dimension.QuadDimension;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.math.vector.Vector2f;
 import dev.prozilla.pine.core.component.ui.LayoutNode;
@@ -35,7 +36,7 @@ public class LayoutNodeResizerTest {
 	void testEmptyLayoutNodeWithPadding() {
 		LayoutNode layoutNode = new LayoutNode();
 		Node node = new Node();
-		node.padding = new DualDimension(1, 1);
+		node.padding = new QuadDimension(1, 1);
 		
 		LayoutNodeResizer.resizeLayoutNode(layoutNode, node);
 		
@@ -49,8 +50,8 @@ public class LayoutNodeResizerTest {
 	void testEmptyLayoutNodeWithPaddingAndMargin() {
 		LayoutNode layoutNode = new LayoutNode();
 		Node node = new Node();
-		node.padding = new DualDimension(1, 1);
-		node.margin = new DualDimension(1, 1);
+		node.padding = new QuadDimension(1, 1);
+		node.margin = new QuadDimension(1, 1);
 		
 		LayoutNodeResizer.resizeLayoutNode(layoutNode, node);
 		

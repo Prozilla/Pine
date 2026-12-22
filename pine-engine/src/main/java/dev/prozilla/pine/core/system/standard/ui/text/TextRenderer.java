@@ -33,8 +33,8 @@ public final class TextRenderer extends RenderSystem {
 	}
 	
 	public static void renderText(Renderer renderer, TextNode textNode, Node node) {
-		float x = node.currentPosition.x + node.getBoxX();
-		float y = node.currentPosition.y + node.getBoxY();
+		float x = node.getBoxLeft();
+		float y = node.getBoxBottom();
 		float width = node.currentInnerSize.x;
 		float height = node.currentInnerSize.y;
 		
@@ -47,7 +47,7 @@ public final class TextRenderer extends RenderSystem {
 	}
 	
 	public static void renderText(Renderer renderer, TextNode textNode, float x, float y, float width, float height, Color color) {
-		renderText(renderer, textNode.text, textNode.font, textNode.getFontSize(), x, y, textNode.getTransform().position.z, width, height, color);
+		renderText(renderer, textNode.text, textNode.font, textNode.getFontSize(), x, y, 0, width, height, color);
 	}
 	
 	/**
