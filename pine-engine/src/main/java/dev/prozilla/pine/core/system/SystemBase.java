@@ -41,6 +41,8 @@ public abstract class SystemBase {
 	protected Application application;
 	protected Logger logger;
 	
+	protected static final Comparator<EntityChunk> Z_COMPARATOR = Comparator.comparingDouble((a) -> a.getTransform().position.z);
+	
 	public SystemBase(Class<? extends Component>[] componentTypes) {
 		this(componentTypes, false);
 	}

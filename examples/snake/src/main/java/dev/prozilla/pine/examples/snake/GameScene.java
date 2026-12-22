@@ -11,10 +11,6 @@ import dev.prozilla.pine.core.entity.prefab.ui.NodeRootPrefab;
 import dev.prozilla.pine.core.scene.Scene;
 import dev.prozilla.pine.core.state.input.Key;
 import dev.prozilla.pine.examples.snake.entity.*;
-import dev.prozilla.pine.examples.snake.system.PlayerInput;
-import dev.prozilla.pine.examples.snake.system.PlayerMover;
-import dev.prozilla.pine.examples.snake.system.PlayerTailRenderer;
-import dev.prozilla.pine.examples.snake.system.PlayerTailUpdater;
 
 import java.util.Random;
 
@@ -63,12 +59,6 @@ public class GameScene extends Scene {
 		PlayerHeadPrefab playerHeadPrefab = new PlayerHeadPrefab(this);
 		BackgroundPrefab backgroundPrefab = new BackgroundPrefab();
 		applePrefab = new ApplePrefab(this);
-		
-		// Add systems
-		addSystem(new PlayerInput());
-		addSystem(new PlayerMover());
-		addSystem(new PlayerTailUpdater());
-		addSystem(new PlayerTailRenderer());
 		
 		// Create grid prefabs
 		GridPrefab backgroundGridPrefab = new GridPrefab(CELL_SIZE);

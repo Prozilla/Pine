@@ -8,8 +8,11 @@ import dev.prozilla.pine.examples.flappybird.GameManager;
 
 public class PipeScript extends Script {
 	
-	public final boolean isTop;
+	// Components
 	public RectCollider collider;
+
+	// State
+	public final boolean isTop;
 	
 	// Constants
 	public static final int SPRITE_WIDTH = 52;
@@ -25,8 +28,9 @@ public class PipeScript extends Script {
 	
 	@Override
 	public void init() {
+		// Store components
 		collider = entity.addComponent(new RectCollider(new Vector2f(WIDTH, HEIGHT)));
-		SpriteRenderer spriteRenderer = entity.getComponent(SpriteRenderer.class);
+		SpriteRenderer spriteRenderer = getComponent(SpriteRenderer.class);
 		
 		// Set sprite properties
 		spriteRenderer.getMesh().setRegion(SPRITE_WIDTH * GameManager.instance.pipeVariant, 0, SPRITE_WIDTH, SPRITE_HEIGHT);

@@ -7,6 +7,7 @@ import dev.prozilla.pine.examples.flappybird.scene.GameScene;
 
 public class GameOverController implements Controller {
 	
+	// Scene
 	private final GameScene gameScene;
 	
 	public GameOverController(GameScene gameScene) {
@@ -15,9 +16,16 @@ public class GameOverController implements Controller {
 	
 	@Override
 	public void load(Node view) {
-		view.getNodeById("final-score").getComponent(TextNode.class).setText(String.format("Your Score: %s", gameScene.playerScore));
-		view.getNodeById("restart").onClick((event) -> gameScene.reload());
-		view.getNodeById("back").onClick((event) -> gameScene.getApplication().nextScene());
+		// Display score
+		view.getNodeById("final-score")
+			.getComponent(TextNode.class)
+			.setText(String.format("Your Score: %s", gameScene.playerScore));
+		
+		// Register button events
+		view.getNodeById("restart")
+			.onClick((event) -> gameScene.reload());
+		view.getNodeById("back")
+			.onClick((event) -> gameScene.getApplication().nextScene());
 	}
 	
 }

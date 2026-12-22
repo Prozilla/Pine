@@ -8,6 +8,7 @@ public class GameManager extends ApplicationManager {
 	
 	public static GameManager instance;
 	
+	// Global settings
 	public int seed;
 	public int playerVariant;
 	public int pipeVariant;
@@ -16,7 +17,7 @@ public class GameManager extends ApplicationManager {
 	public GameManager(Application application) {
 		super(application);
 		
-		// Load seed
+		// Initialize settings
 		seed = application.getLocalStorage().getInt("seed", 1);
 		playerVariant = 0;
 		pipeVariant = 0;

@@ -16,7 +16,6 @@ import dev.prozilla.pine.core.entity.prefab.ui.LayoutPrefab;
 import dev.prozilla.pine.core.entity.prefab.ui.TextButtonPrefab;
 import dev.prozilla.pine.core.entity.prefab.ui.TextInputPrefab;
 import dev.prozilla.pine.core.entity.prefab.ui.TextPrefab;
-import dev.prozilla.pine.examples.flappybird.EntityTag;
 import dev.prozilla.pine.examples.flappybird.GameManager;
 
 public class SettingsPrefab extends LayoutPrefab {
@@ -31,7 +30,9 @@ public class SettingsPrefab extends LayoutPrefab {
 		setAnchor(Anchor.CENTER);
 		setGap(new Dimension(16));
 		setActive(false);
-		setTag(EntityTag.SETTINGS);
+		
+		String tag = "Settings";
+		setTag(tag);
 		
 		TextPrefab titlePrefab = new TextPrefab("Options", Color.black());
 		titlePrefab.removeDefaultStyleSheet();
@@ -66,7 +67,7 @@ public class SettingsPrefab extends LayoutPrefab {
 		backButton.setFont(font);
 		backButton.setFontSize(new Dimension(24));
 		backButton.setPadding(new DualDimension(16, 8));
-		backButton.setClickCallback((entity) -> entity.getParentWithTag(EntityTag.SETTINGS).setActive(false));
+		backButton.setClickCallback((entity) -> entity.getParentWithTag(tag).setActive(false));
 		
 		addChildren(backButton, seed, titlePrefab);
 	}

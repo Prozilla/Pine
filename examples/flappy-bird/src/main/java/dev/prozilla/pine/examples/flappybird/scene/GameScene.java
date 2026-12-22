@@ -134,7 +134,7 @@ public class GameScene extends SceneBase {
 	public void endGame() {
 		getInput().showCursor();
 		gameOver = true;
-		playerScript.resetVelocity();
+		playerScript.velocity = 0;
 		
 		LocalStorage localStorage = getLocalStorage();
 		if (localStorage.getInt("highscore", 0) < playerScore) {

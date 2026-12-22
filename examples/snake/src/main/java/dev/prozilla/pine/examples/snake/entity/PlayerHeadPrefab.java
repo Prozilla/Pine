@@ -4,7 +4,7 @@ import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.entity.prefab.sprite.TilePrefab;
 import dev.prozilla.pine.examples.snake.EntityTag;
 import dev.prozilla.pine.examples.snake.GameScene;
-import dev.prozilla.pine.examples.snake.component.PlayerData;
+import dev.prozilla.pine.examples.snake.component.PlayerScript;
 
 public class PlayerHeadPrefab extends TilePrefab {
 	
@@ -22,6 +22,6 @@ public class PlayerHeadPrefab extends TilePrefab {
 	protected void apply(Entity entity) {
 		super.apply(entity);
 		
-		entity.addComponent(new PlayerData(scene));
+		entity.addComponent(new PlayerScript(scene));
 	}
 }

@@ -9,8 +9,6 @@ import dev.prozilla.pine.core.state.input.Input;
 import dev.prozilla.pine.core.state.input.MouseButton;
 import dev.prozilla.pine.core.system.input.InputSystemBase;
 
-import java.util.Comparator;
-
 /**
  * Handles clicks on nodes.
  */
@@ -72,10 +70,5 @@ public final class NodeInputHandler extends InputSystemBase {
 				input.setCursorType(node.cursor);
 			}
 		});
-	}
-	
-	@Override
-	public void sort() {
-		sort(Comparator.comparingDouble(a -> a.getTransform().position.z));
 	}
 }

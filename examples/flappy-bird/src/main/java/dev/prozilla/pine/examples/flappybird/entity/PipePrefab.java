@@ -14,10 +14,6 @@ public class PipePrefab extends SpritePrefab {
 		setName("Pipe");
 	}
 	
-	public Entity instantiate(Scene scene, boolean top) {
-		return instantiate(scene, 0, 0, top);
-	}
-	
 	public Entity instantiate(Scene scene, float x, float y, boolean top) {
 		this.top = top;
 		return instantiate(scene, x, y, 0);

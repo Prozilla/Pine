@@ -13,16 +13,20 @@ import dev.prozilla.pine.examples.flappybird.scene.GameScene;
 
 public class PipesScript extends Script {
 	
+	// Components
 	private AudioEffectPlayer audioEffectPlayer;
 	
-	public final Entity bottomPipe;
-	public final Entity topPipe;
+	// Scene
+	private GameScene gameScene;
+	
+	// State
 	public boolean passed;
 	
+	// Children
+	public final Entity bottomPipe;
+	public final Entity topPipe;
 	public final PipeScript bottomPipeScript;
 	public final PipeScript topPipeScript;
-	
-	private GameScene gameScene;
 	
 	// Constants
 	public static final float SPEED = 200f;

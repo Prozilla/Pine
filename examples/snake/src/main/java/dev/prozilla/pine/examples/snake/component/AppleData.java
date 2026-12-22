@@ -9,6 +9,8 @@ import dev.prozilla.pine.examples.snake.GameScene;
 public class AppleData extends Component {
 	
 	public ParticleBurstEmitter particleEmitter;
+	
+	// Scene
 	public final GameScene gameScene;
 	
 	public AppleData(GameScene gameScene) {

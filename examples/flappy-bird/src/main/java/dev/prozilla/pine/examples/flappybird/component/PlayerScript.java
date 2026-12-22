@@ -21,22 +21,27 @@ import dev.prozilla.pine.examples.flappybird.scene.GameScene;
 
 public class PlayerScript extends Script {
 	
+	// Components
 	private AudioEffectPlayer audioEffectPlayer;
 	private SpriteRenderer spriteRenderer;
 	public CircleCollider collider;
 	
+	// Scene
 	private GameScene gameScene;
 	
+	// State
 	public int animationFrame;
 	public float age;
 	public float velocity;
 	
+	// Properties
 	public ObservableFloatProperty jumpVelocity;
 	public ObservableFloatProperty speed;
 	public ObservableFloatProperty animationSpeed;
 	public ObservableFloatProperty rotationFactor;
 	public ObservableFloatProperty rotationSpeed;
 	
+	// Input bindings
 	public final InputBindings jumpButton = new InputBindings(
 		new KeyboardKeyProperty(Key.SPACE),
 		new MouseButtonProperty(MouseButton.LEFT),
@@ -48,8 +53,6 @@ public class PlayerScript extends Script {
 	public static final int SPRITE_WIDTH = 32;
 	public static final int SPRITE_HEIGHT = 32;
 	public static final float SCALE = 1.5f;
-	public static final float WIDTH = SPRITE_WIDTH * SCALE;
-	public static final float HEIGHT = SPRITE_HEIGHT * SCALE;
 	/** Local center of the sprite, used as the pivot for rotation and scale. */
 	public static final Vector3f ORIGIN = new Vector3f(SPRITE_WIDTH / 2f, SPRITE_HEIGHT / 2f, 0);
 	/** Distance from the entity position to the top of the rendered sprite. */
@@ -63,7 +66,7 @@ public class PlayerScript extends Script {
 	public void init() {
 		// Store components
 		collider = entity.addComponent(new CircleCollider(PlayerScript.COLLIDER_RADIUS, PlayerScript.COLLIDER_OFFSET));
-		spriteRenderer = entity.getComponent(SpriteRenderer.class);
+		spriteRenderer = getComponent(SpriteRenderer.class);
 		
 		audioEffectPlayer = new AudioEffectPlayer(AssetPools.audioSources.loadAll("audio/swosh-05.ogg"));
 		audioEffectPlayer.setVolume(new RandomFloatProperty(0.15f, 0.35f));
@@ -91,6 +94,7 @@ public class PlayerScript extends Script {
 	private void readData(FileDeserializer<Data> deserializer) {
 		deserializer.setAlwaysCreateData(true);
 		
+		// Create properties
 		jumpVelocity = deserializer.createFloatProperty((data) -> data.jumpVelocity);
 		speed = deserializer.createFloatProperty((data) -> data.speed);
 		animationSpeed = deserializer.createFloatProperty((data) -> data.animationSpeed);
@@ -153,12 +157,6 @@ public class PlayerScript extends Script {
 			// Apply rotation based on velocity, unless player is dead
 			float targetRotation = gameScene.gameOver ? 180 : velocity * rotationFactor.get();
 			getTransform().rotation.z = MathUtils.lerp(getTransform().rotation.z, targetRotation, deltaTime * rotationSpeed.get());
-		}
-	}
-	
-	public void resetVelocity() {
-		if (velocity > 0) {
-			velocity = 0;
 		}
 	}
 	

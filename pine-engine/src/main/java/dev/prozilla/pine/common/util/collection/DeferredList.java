@@ -15,6 +15,7 @@ public class DeferredList<E> extends ArrayList<E> implements Destructible {
 	
 	private final List<E> elementsToAdd = new ArrayList<>();
 	private final List<Object> elementsToRemove = new ArrayList<>();
+	private Comparator<? super E> comparatorToApply = null;
 	private int currentIterations = 0;
 	
 	@Override
@@ -93,6 +94,7 @@ public class DeferredList<E> extends ArrayList<E> implements Destructible {
 		
 		elementsToAdd.clear();
 		elementsToRemove.addAll(this);
+		comparatorToApply = null;
 	}
 	
 	/**
@@ -160,9 +162,14 @@ public class DeferredList<E> extends ArrayList<E> implements Destructible {
 	}
 	
 	@Override
-	public void sort(Comparator<? super E> c) {
+	public void sort(Comparator<? super E> comparator) {
+		if (isIterating()) {
+			comparatorToApply = comparator;
+			return;
+		}
+		
 		startIteration();
-		super.sort(c);
+		super.sort(comparator);
 		endIteration();
 	}
 	
@@ -189,6 +196,12 @@ public class DeferredList<E> extends ArrayList<E> implements Destructible {
 			
 			elementsToAdd.clear();
 			elementsToRemove.clear();
+			
+			if (comparatorToApply != null) {
+				Comparator<? super E> comparator = comparatorToApply;
+				comparatorToApply = null;
+				sort(comparator);
+			}
 		}
 	}
 	
@@ -215,6 +228,7 @@ public class DeferredList<E> extends ArrayList<E> implements Destructible {
 		super.clear();
 		elementsToAdd.clear();
 		elementsToRemove.clear();
+		comparatorToApply = null;
 	}
 	
 }

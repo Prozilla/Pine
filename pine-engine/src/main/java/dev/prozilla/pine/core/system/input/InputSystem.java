@@ -18,7 +18,7 @@ public abstract class InputSystem extends InputSystemBase {
 	public final void input(float deltaTime) {
 		Input input = getInput();
 		
-		forEach(chunk -> {
+		forEachReverse(chunk -> {
 			process(chunk, input, deltaTime);
 		});
 	}

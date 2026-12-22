@@ -9,6 +9,7 @@ public class GroundScript extends Script {
 	
 	public final int index;
 	
+	// Scene
 	private GameScene gameScene;
 	
 	// Constants
@@ -30,7 +31,7 @@ public class GroundScript extends Script {
 		}
 		
 		// Set sprite properties
-		SpriteRenderer spriteRenderer = entity.getComponent(SpriteRenderer.class);
+		SpriteRenderer spriteRenderer = getComponent(SpriteRenderer.class);
 		spriteRenderer.getMesh().setRegion(0, 0, WIDTH, HEIGHT);
 		
 		// Set initial position

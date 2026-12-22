@@ -6,8 +6,6 @@ import dev.prozilla.pine.core.entity.EntityChunk;
 import dev.prozilla.pine.core.rendering.Renderer;
 import dev.prozilla.pine.core.system.SystemBase;
 
-import java.util.Comparator;
-
 /**
  * Base class for systems responsible for rendering entities to the screen.
  */
@@ -55,6 +53,6 @@ public abstract class RenderSystemBase extends SystemBase implements Renderable 
 	 * Sorts the entity chunks in this render system based on their depth index.
 	 */
 	public void sort() {
-		sort(Comparator.comparingDouble(a -> a.getTransform().position.z));
+		sort(Z_COMPARATOR);
 	}
 }

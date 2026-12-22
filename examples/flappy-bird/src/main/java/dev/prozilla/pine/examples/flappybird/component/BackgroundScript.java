@@ -10,6 +10,7 @@ public class BackgroundScript extends Script {
 	
 	public final int index;
 	
+	// Scene
 	private GameScene gameScene;
 	
 	// Constants
@@ -29,7 +30,7 @@ public class BackgroundScript extends Script {
 		}
 		
 		// Set sprite properties
-		SpriteRenderer spriteRenderer = entity.getComponent(SpriteRenderer.class);
+		SpriteRenderer spriteRenderer = getComponent(SpriteRenderer.class);
 		spriteRenderer.getMesh().setRegion(WIDTH * GameManager.instance.backgroundVariant, 0, WIDTH, HEIGHT);
 		
 		// Set initial position
