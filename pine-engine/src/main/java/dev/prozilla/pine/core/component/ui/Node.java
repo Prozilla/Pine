@@ -1,5 +1,6 @@
 package dev.prozilla.pine.core.component.ui;
 
+import dev.prozilla.pine.common.Holdable;
 import dev.prozilla.pine.common.asset.image.TextureAsset;
 import dev.prozilla.pine.common.asset.style.StyleSheet;
 import dev.prozilla.pine.common.asset.style.selector.IdSelector;
@@ -632,6 +633,10 @@ public class Node extends Component implements EventDispatcherProvider<NodeEvent
 		return getAttribute(TITLE_ATTRIBUTE);
 	}
 	
+	public void setBorderImage(TextureAsset borderImage) {
+		this.borderImage = Holdable.swap(this.borderImage, borderImage);
+	}
+	
 	public void setTooltipText(String text) {
 		setAttribute(TITLE_ATTRIBUTE, text);
 	}
@@ -733,6 +738,7 @@ public class Node extends Component implements EventDispatcherProvider<NodeEvent
 			root.removeNode(this);
 		}
 		super.destroy();
+		borderImage = Holdable.drop(borderImage);
 		eventDispatcher.destroy();
 	}
 	

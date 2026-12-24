@@ -29,8 +29,8 @@ void main() {
     // Apply view and projection matrices
     mat4 mvp = uProjection * uView * uModel;
     vec4 position = mvp * vec4(vPosition, 1.0);
-    bool isSignedDistanceField = (fTextureType & 2) != 0;
-    if (uSnapPixels && !isSignedDistanceField) {
+    bool isFont = (fTextureType & 6) != 0;
+    if (uSnapPixels && !isFont) {
         position = snapToPixel(position);
     }
     gl_Position = position;

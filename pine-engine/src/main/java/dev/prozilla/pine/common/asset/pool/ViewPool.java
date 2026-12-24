@@ -35,7 +35,7 @@ public final class ViewPool extends TextAssetPool<View> implements MultiAssetLoa
 		View view = new View(parser.getResult(), parser.getTitle(), path);
 		view.addController(controllers.get(path));
 		view.addController(parser.getController());
-		view.prefab.addStyleSheets(parser.getStyleSheets());
+		view.addStyleSheets(parser.getStyleSheets());
 		
 		return view;
 	}

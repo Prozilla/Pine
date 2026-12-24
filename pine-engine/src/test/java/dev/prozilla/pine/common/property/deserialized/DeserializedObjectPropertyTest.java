@@ -26,7 +26,7 @@ public class DeserializedObjectPropertyTest {
 			"DeserializedProperty should take value from the external file");
 		
 		Data newData = new Data();
-		newData.color = new Color(255, 0, 0);
+		newData.color = Color.red();
 		deserializer.setValue(newData);
 		
 		assertEquals(newData.color, property.getValue(),

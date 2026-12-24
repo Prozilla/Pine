@@ -177,10 +177,22 @@ public abstract class AssetPool<T extends Asset> implements Destructible {
 	/**
 	 * Removes an asset from this pool.
 	 * @param asset The asset to remove
-	 * @return {@code false} if {@code path} does not match any asset in this pool.
+	 * @return {@code false} if {@code path} does not match any asset or matches a different asset in this pool.
 	 */
 	public boolean remove(T asset) {
-		return remove(asset.getPath());
+		if (asset == null) {
+			return false;
+		}
+		String path = asset.getPath();
+		if (path == null) {
+			return false;
+		}
+		String key = createKey(normalize(path));
+		boolean removed = pool.remove(key, asset);
+		if (removed) {
+			eventDispatcher.invoke(AssetPoolEvent.Type.REMOVED, this, path);
+		}
+		return removed;
 	}
 	
 	/**

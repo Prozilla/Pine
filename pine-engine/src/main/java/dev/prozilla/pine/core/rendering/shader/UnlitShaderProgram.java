@@ -23,6 +23,11 @@ public class UnlitShaderProgram extends ShaderProgram {
 	}
 	
 	@Override
+	protected String getOutputVariableName() {
+		return null;
+	}
+	
+	@Override
 	protected CharSequence[] getAttributeNames() {
 		return ATTRIBUTE_NAMES;
 	}
@@ -30,6 +35,11 @@ public class UnlitShaderProgram extends ShaderProgram {
 	@Override
 	protected int[] getAttributeSizes() {
 		return ATTRIBUTE_SIZES;
+	}
+	
+	@Override
+	public boolean usesDualSourceBlend() {
+		return true;
 	}
 	
 	@Override

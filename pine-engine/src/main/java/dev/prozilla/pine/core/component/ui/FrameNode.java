@@ -1,13 +1,11 @@
 package dev.prozilla.pine.core.component.ui;
 
-import dev.prozilla.pine.common.system.Color;
 import dev.prozilla.pine.core.component.Component;
 import dev.prozilla.pine.core.rendering.FrameBufferObject;
 
 public class FrameNode extends Component {
 	
 	public FrameBufferObject fbo;
-	public Color backgroundColor;
 	
 	public FrameNode() {
 		this(null);
@@ -18,15 +16,17 @@ public class FrameNode extends Component {
 	}
 	
 	public int getWidth() {
-		if (fbo == null)
+		if (fbo == null) {
 			return 0;
+		}
 		
 		return fbo.getWidth();
 	}
 	
 	public int getHeight() {
-		if (fbo == null)
+		if (fbo == null) {
 			return 0;
+		}
 		
 		return fbo.getHeight();
 	}

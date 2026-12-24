@@ -22,6 +22,7 @@ import dev.prozilla.pine.core.rendering.Renderer;
 import dev.prozilla.pine.core.scene.Scene;
 import dev.prozilla.pine.core.state.*;
 import dev.prozilla.pine.core.state.config.Config;
+import dev.prozilla.pine.core.state.input.GuestInput;
 import dev.prozilla.pine.core.state.input.Input;
 import dev.prozilla.pine.core.storage.LocalStorage;
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -89,8 +90,8 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 	private GLFWErrorCallback errorCallback;
 	
 	public static final String DEFAULT_TITLE = "Untitled";
-	public static final int DEFAULT_TARGET_FPS = 60;
-	public static final ApplicationMode DEFAULT_MODE = ApplicationMode.STANDALONE;
+	public static final int DEFAULT_TARGET_FPS = 120;
+	public static final ApplicationMode DEFAULT_MODE = ApplicationMode.HOST;
 	
 	/**
 	 * Creates an application titled {@value DEFAULT_TITLE}.
@@ -131,7 +132,7 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 	 * @param targetFps Amount of frames per second to target
 	 */
 	public Application(String title, int width, int height, Scene scene, int targetFps) {
-		this(title, width, height, scene, targetFps, ApplicationMode.STANDALONE);
+		this(title, width, height, scene, targetFps, ApplicationMode.HOST);
 	}
 	
 	
@@ -228,7 +229,7 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		logger.log("Created window (Initialization: 2/4)");
 		
 		// Initialize OpenGL
-		if (mode.usesOpenGL) {
+		if (mode.ownsRendering) {
 			glCapabilities = GL.createCapabilities();
 			if (glCapabilities.OpenGL43) {
 				glEnable(GL_DEBUG_OUTPUT);
@@ -255,24 +256,44 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		stateMachine.changeState(ApplicationState.LOADING);
 	}
 	
-	public void initPreview(Input input, int width, int height) {
+	public void initGuest(Input hostInput, int width, int height) {
+		requireGuest();
 		if (!stateMachine.isState(ApplicationState.INITIALIZING)) {
-			throw new IllegalStateException("Preview has already been initialized");
+			throw new IllegalStateException("Application has already been initialized");
 		}
 		
 		logger.init();
 		if (config.logging.enableApplicationStateLogs.get()) {
-			logger.log("Initializing preview");
+			logger.log("Initializing guest");
 		}
 		
-		this.input = input;
+		if (window instanceof GuestWindow guestWindow) {
+			guestWindow.width = width;
+			guestWindow.height = height;
+		}
+		
+		if (input instanceof GuestInput guestInput) {
+			guestInput.bind(hostInput);
+		} else {
+			input = hostInput;
+		}
 		
 		timer.init();
-		renderer.initPreview(width, height);
+		renderer.initGuest(width, height);
 		audioDevice.init();
+		input.init();
+		if (applicationManager != null) {
+			applicationManager.onInit(0);
+		}
+		contextId = 0;
 		currentScene.init();
+		modManager.init();
+		localStorage.init();
 		
-		stateMachine.changeState(ApplicationState.LOADING);
+		stateMachine.changeState(ApplicationState.RUNNING);
+		if (applicationManager != null) {
+			applicationManager.onStart();
+		}
 	}
 	
 	/**
@@ -333,7 +354,7 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 			}
 			
 			// Check for OpenGL errors
-			if (mode.usesOpenGL) {
+			if (mode.ownsRendering) {
 				int error = glGetError();
 				if (error != GL_NO_ERROR) {
 					logLibraryError("OpenGL", error, GLUtils.getErrorString(error));
@@ -381,6 +402,28 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		modManager.afterInput(deltaTime);
 	}
 	
+	public void inputGuest(float deltaTime) {
+		if (!isRunning()) {
+			return;
+		}
+		
+		timer.nextFrame();
+		float guestDeltaTime = timer.getDeltaTime();
+		if (guestDeltaTime == 0 && deltaTime > 0) {
+			guestDeltaTime = deltaTime;
+		}
+		
+		input.input();
+		modManager.beforeInput(guestDeltaTime);
+		if (applicationManager != null) {
+			applicationManager.onInput(guestDeltaTime);
+		}
+		if (currentScene != null && currentScene.initialized) {
+			currentScene.input(guestDeltaTime);
+		}
+		modManager.afterInput(guestDeltaTime);
+	}
+	
 	/**
 	 * Updates the application.
 	 */
@@ -398,12 +441,27 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		modManager.afterUpdate(deltaTime);
 	}
 	
-	public void updatePreview(float deltaTime) {
-		if (currentScene != null && currentScene.initialized) {
-			currentScene.update(deltaTime);
+	public void updateGuest(float deltaTime) {
+		if (!isRunning()) {
+			return;
 		}
-		timer.incrementFPS();
-		timer.checkCounters();
+		
+		float guestDeltaTime = timer.getDeltaTime();
+		if (guestDeltaTime == 0 && deltaTime > 0) {
+			guestDeltaTime = deltaTime;
+		}
+		
+		input.update();
+		modManager.beforeUpdate(guestDeltaTime);
+		if (applicationManager != null) {
+			applicationManager.onUpdate(guestDeltaTime);
+		}
+		timer.updateTimedActions();
+		if (currentScene != null && currentScene.initialized) {
+			currentScene.update(guestDeltaTime);
+		}
+		modManager.afterUpdate(guestDeltaTime);
+		timer.incrementUPS();
 	}
 	
 	/**
@@ -411,12 +469,12 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 	 */
 	@Override
 	public void render(Renderer renderer) {
-		if (!mode.renders) {
+		if (!mode.hasRendering) {
 			return;
 		}
 		
-		renderer.clear();
 		renderer.begin();
+		renderer.clear();
 		modManager.beforeRender();
 		if (applicationManager != null) {
 			applicationManager.onRender(renderer);
@@ -428,11 +486,21 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		renderer.end();
 	}
 	
-	public void renderPreview() {
+	public void renderGuest() {
+		if (!isRunning()) {
+			return;
+		}
+		
 		try {
 			render(renderer);
 		} catch (Exception e) {
-			logger.trace(e);
+			logger.error("Failed to render guest", e);
+			if (renderer.isRendering()) {
+				renderer.end();
+			}
+		} finally {
+			timer.incrementFPS();
+			timer.checkCounters();
 		}
 	}
 	
@@ -488,7 +556,7 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		renderer.destroy();
 		audioDevice.destroy();
 		
-		if (isStandalone()) {
+		if (isHost()) {
 			input.destroy();
 			modManager.destroy();
 			localStorage.destroy();
@@ -509,7 +577,13 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 			glfwTerminate();
 			errorCallback = GLFWUtils.free(errorCallback);
 		} else {
-			if (currentScene.initialized) {
+			input.destroy();
+			modManager.destroy();
+			localStorage.destroy();
+			if (applicationManager != null) {
+				applicationManager.onDestroy();
+			}
+			if (currentScene != null && currentScene.initialized) {
 				currentScene.destroy();
 			}
 		}
@@ -688,7 +762,7 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 	 */
 	@Deprecated
 	public void loadIcons() {
-		if (config.window.icon.isNull() || !mode.usesOpenGL || isPreview()) {
+		if (config.window.icon.isNull() || !mode.ownsRendering || isGuest()) {
 			return;
 		}
 		
@@ -730,12 +804,26 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		return persistentDataPathProperty.getValue();
 	}
 	
-	public boolean isPreview() {
-		return mode == ApplicationMode.EMBEDDED;
+	/**
+	 * Checks whether this application is in host mode.
+	 * @see ApplicationMode#HOST
+	 */
+	public boolean isHost() {
+		return mode == ApplicationMode.HOST;
 	}
 	
-	public boolean isStandalone() {
-		return mode == ApplicationMode.STANDALONE;
+	public void requireGuest() {
+		if (!isGuest()) {
+			throw new IllegalStateException("Application must be in guest mode");
+		}
+	}
+	
+	/**
+	 * Checks whether this application is in guest mode.
+	 * @see ApplicationMode#GUEST
+	 */
+	public boolean isGuest() {
+		return mode == ApplicationMode.GUEST;
 	}
 	
 	public ApplicationMode getMode() {

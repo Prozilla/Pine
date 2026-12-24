@@ -1,12 +1,12 @@
 package dev.prozilla.pine.examples.openrgb;
 
 import dev.prozilla.pine.common.math.dimension.Dimension;
-import dev.prozilla.pine.common.math.dimension.DualDimension;
 import dev.prozilla.pine.common.math.dimension.QuadDimension;
 import dev.prozilla.pine.common.math.vector.Alignment;
 import dev.prozilla.pine.common.math.vector.Direction;
 import dev.prozilla.pine.common.system.Color;
 import dev.prozilla.pine.common.system.ColorParser;
+import dev.prozilla.pine.core.component.ui.LayoutNode;
 import dev.prozilla.pine.core.component.ui.TextInputNode;
 import dev.prozilla.pine.core.entity.EntityChunk;
 import dev.prozilla.pine.core.entity.prefab.ui.*;
@@ -119,11 +119,12 @@ public class MainScene extends Scene {
 		
 		LayoutPrefab menuPrefab = new LayoutPrefab();
 		menuPrefab.setGap(new Dimension(16));
-		menuPrefab.setSize(QuadDimension.fullscreen());
+		menuPrefab.center();
 		menuPrefab.setAlignment(Alignment.CENTER);
+		menuPrefab.setDistribution(LayoutNode.Distribution.CENTER);
 		menuPrefab.setDirection(Direction.DOWN);
 		menuPrefab.setBackgroundColor(Color.white().setAlpha(0.65f));
-		menuPrefab.setPadding(new DualDimension(16));
+		menuPrefab.setPadding(new QuadDimension(16));
 		
 		TextPrefab titleTextPrefab = new TextPrefab(application.getWindow().getTitle());
 		titleTextPrefab.setColor(Color.black());
@@ -131,7 +132,7 @@ public class MainScene extends Scene {
 		TextInputPrefab inputPrefab = new TextInputPrefab();
 		inputPrefab.setColor(Color.black());
 		inputPrefab.setBackgroundColor(Color.lightGray());
-		inputPrefab.setPadding(new DualDimension(16, 8));
+		inputPrefab.setPadding(new QuadDimension(16, 8));
 		inputPrefab.setTag(COLOR_INPUT_TAG);
 		
 		LayoutPrefab colorsPrefab = new LayoutPrefab();
@@ -141,26 +142,26 @@ public class MainScene extends Scene {
 		TextButtonPrefab redButtonPrefab = new TextButtonPrefab("Red");
 		redButtonPrefab.setColor(Color.black());
 		redButtonPrefab.setBackgroundColor(Color.red());
-		redButtonPrefab.setPadding(new DualDimension(16, 8));
+		redButtonPrefab.setPadding(new QuadDimension(16, 8));
 		redButtonPrefab.setClickCallback((button) -> setInputValue("red"));
 		
 		TextButtonPrefab greenButtonPrefab = new TextButtonPrefab("Green");
 		greenButtonPrefab.setColor(Color.black());
 		greenButtonPrefab.setBackgroundColor(Color.green());
-		greenButtonPrefab.setPadding(new DualDimension(16, 8));
+		greenButtonPrefab.setPadding(new QuadDimension(16, 8));
 		greenButtonPrefab.setClickCallback((button) -> setInputValue("green"));
 		
 		TextButtonPrefab blueButtonPrefab = new TextButtonPrefab("Blue");
 		blueButtonPrefab.setColor(Color.black());
 		blueButtonPrefab.setBackgroundColor(Color.blue());
-		blueButtonPrefab.setPadding(new DualDimension(16, 8));
+		blueButtonPrefab.setPadding(new QuadDimension(16, 8));
 		blueButtonPrefab.setClickCallback((button) -> setInputValue("blue"));
 		
 		colorsPrefab.addChildren(redButtonPrefab, greenButtonPrefab, blueButtonPrefab);
 		
 		TextButtonPrefab applyButtonPrefab = new TextButtonPrefab("Apply");
 		applyButtonPrefab.setColor(Color.black());
-		applyButtonPrefab.setPadding(new DualDimension(16, 8));
+		applyButtonPrefab.setPadding(new QuadDimension(16, 8));
 		applyButtonPrefab.setClickCallback((button) -> apply());
 		
 		menuPrefab.addChildren(titleTextPrefab, inputPrefab, colorsPrefab, applyButtonPrefab);

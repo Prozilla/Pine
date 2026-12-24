@@ -78,7 +78,7 @@ public class Input implements Initializable, Destructible {
 	private GLFWJoystickCallback joystickCallback;
 	private GLFWErrorCallback errorCallback;
 	
-	private final Application application;
+	protected final Application application;
 	private final Window window;
 	private final Logger logger;
 	private final InputConfig config;

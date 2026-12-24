@@ -309,7 +309,9 @@ public class Texture implements TextureAsset, Printable, Cloneable<Texture> {
 		/** Texels are colors. */
 		COLOR,
 		/** The alpha channel of each texel stores the distance to the nearest edge of a shape. */
-		SIGNED_DISTANCE_FIELD
+		SIGNED_DISTANCE_FIELD,
+		/** The alpha channel of each texel stores analytical glyph coverage for bitmap font rendering. */
+		BITMAP_FONT
 	}
 	
 }

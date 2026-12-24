@@ -17,24 +17,9 @@ public class Colour extends Color {
 		super(red, green, blue, alpha);
 	}
 	
-	public Colour(int red, int green, int blue) {
-		super(red, green, blue);
-	}
-	
-	public Colour(int red, int green, int blue, int alpha) {
-		super(red, green, blue, alpha);
-	}
-	
 	@Override
 	public Colour toColour() {
 		return this;
-	}
-	
-	/**
-	 * @see Color#hsl(int, int, int)
-	 */
-	public static Colour hsl(int hue, int saturation, int lightness) {
-		return Color.hsl(hue, saturation, lightness).toColour();
 	}
 	
 	/**

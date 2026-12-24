@@ -32,6 +32,8 @@ import java.util.*;
 /**
  * Manages style rules for different properties of nodes.
  */
+// TODO: Return null instead of creating property if node has already defined a value for said property, so that
+// prefabs can override default styles
 public class StyleSheet implements Printable, TextAsset, Transceivable<StyleSheet> {
 	
 	private final Map<StyledPropertyKey<?>, Style<?, ?>> styles;
@@ -114,47 +116,55 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	
 	@Contract("_ -> new")
 	public StyledColorProperty createColorProperty(Node node) {
-		return createStyledColorProperty(StyledPropertyKey.COLOR, node, Node.DEFAULT_COLOR.clone());
+		Color fallback = node.color != null ? node.color : Node.DEFAULT_COLOR.clone();
+		return createStyledColorProperty(StyledPropertyKey.COLOR, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledColorProperty createBackgroundColorProperty(Node node) {
-		return createStyledColorProperty(StyledPropertyKey.BACKGROUND_COLOR, node, Node.DEFAULT_BACKGROUND_COLOR.clone());
+		Color fallback = node.backgroundColor != null ? node.backgroundColor : Node.DEFAULT_BACKGROUND_COLOR.clone();
+		return createStyledColorProperty(StyledPropertyKey.BACKGROUND_COLOR, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledDimensionProperty createWidthProperty(Node node) {
-		return createStyledDimensionProperty(StyledPropertyKey.WIDTH, node, Dimension.auto());
+		DimensionBase fallback = node.size != null && node.size.x != null ? node.size.x : Dimension.auto();
+		return createStyledDimensionProperty(StyledPropertyKey.WIDTH, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledDimensionProperty createHeightProperty(Node node) {
-		return createStyledDimensionProperty(StyledPropertyKey.HEIGHT, node, Dimension.auto());
+		DimensionBase fallback = node.size != null && node.size.y != null ? node.size.y : Dimension.auto();
+		return createStyledDimensionProperty(StyledPropertyKey.HEIGHT, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledQuadDimensionProperty createPaddingProperty(Node node) {
-		return createStyledQuadDimensionProperty(StyledPropertyKey.PADDING, node, QuadDimension.zero());
+		QuadDimension fallback = node.padding != null ? node.padding : QuadDimension.zero();
+		return createStyledQuadDimensionProperty(StyledPropertyKey.PADDING, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledQuadDimensionProperty createMarginProperty(Node node) {
-		return createStyledQuadDimensionProperty(StyledPropertyKey.MARGIN, node, QuadDimension.zero());
+		QuadDimension fallback = node.margin != null ? node.margin : QuadDimension.zero();
+		return createStyledQuadDimensionProperty(StyledPropertyKey.MARGIN, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledPositionProperty createPositionProperty(Node node) {
-		return createStyledPositionProperty(StyledPropertyKey.POSITION, node, Node.DEFAULT_POSITION);
+		Node.Position fallback = node.position != null ? node.position : Node.DEFAULT_POSITION;
+		return createStyledPositionProperty(StyledPropertyKey.POSITION, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledQuadDimensionProperty createInsetProperty(Node node) {
-		return createStyledQuadDimensionProperty(StyledPropertyKey.INSET, node, QuadDimension.auto());
+		QuadDimension fallback = node.inset != null ? node.inset : QuadDimension.auto();
+		return createStyledQuadDimensionProperty(StyledPropertyKey.INSET, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledDimensionProperty createGapProperty(Node node) {
-		return createStyledDimensionProperty(StyledPropertyKey.GAP, node, LayoutNode.DEFAULT_GAP);
+		return createStyledDimensionProperty(StyledPropertyKey.GAP, node, LayoutNode.DEFAULT_GAP.clone());
 	}
 	
 	@Contract("_ -> new")
@@ -174,42 +184,50 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	
 	@Contract("_ -> new")
 	public StyledCursorProperty createCursorProperty(Node node) {
-		return createStyledCursorProperty(StyledPropertyKey.CURSOR, node, CursorType.DEFAULT);
+		CursorType fallback = node.cursor != null ? node.cursor : CursorType.DEFAULT;
+		return createStyledCursorProperty(StyledPropertyKey.CURSOR, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledDimensionProperty createBorderWidthProperty(Node node) {
-		return createStyledDimensionProperty(StyledPropertyKey.BORDER_WIDTH, node, Dimension.zero());
+		DimensionBase fallback = node.borderWidth != null ? node.borderWidth : Dimension.zero();
+		return createStyledDimensionProperty(StyledPropertyKey.BORDER_WIDTH, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledLineStyleProperty createBorderStyleProperty(Node node) {
-		return createStyledLineStyleProperty(StyledPropertyKey.BORDER_STYLE, node, LineStyle.NONE);
+		LineStyle fallback = node.borderStyle != null ? node.borderStyle : LineStyle.NONE;
+		return createStyledLineStyleProperty(StyledPropertyKey.BORDER_STYLE, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledColorProperty createBorderColorProperty(Node node) {
-		return createStyledColorProperty(StyledPropertyKey.BORDER_COLOR, node, Node.DEFAULT_BORDER_COLOR.clone());
+		Color fallback = node.borderColor != null ? node.borderColor : Node.DEFAULT_BORDER_COLOR.clone();
+		return createStyledColorProperty(StyledPropertyKey.BORDER_COLOR, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledDimensionProperty createOutlineWidthProperty(Node node) {
-		return createStyledDimensionProperty(StyledPropertyKey.OUTLINE_WIDTH, node, Dimension.zero());
+		DimensionBase fallback = node.outlineWidth != null ? node.outlineWidth : Dimension.zero();
+		return createStyledDimensionProperty(StyledPropertyKey.OUTLINE_WIDTH, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledLineStyleProperty createOutlineStyleProperty(Node node) {
-		return createStyledLineStyleProperty(StyledPropertyKey.OUTLINE_STYLE, node, LineStyle.NONE);
+		LineStyle fallback = node.outlineStyle != null ? node.outlineStyle :  LineStyle.NONE;
+		return createStyledLineStyleProperty(StyledPropertyKey.OUTLINE_STYLE, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledColorProperty createOutlineColorProperty(Node node) {
-		return createStyledColorProperty(StyledPropertyKey.OUTLINE_COLOR, node, Node.DEFAULT_OUTLINE_COLOR.clone());
+		Color fallback = node.outlineColor != null ? node.outlineColor : Node.DEFAULT_OUTLINE_COLOR.clone();
+		return createStyledColorProperty(StyledPropertyKey.OUTLINE_COLOR, node, fallback);
 	}
 	
 	@Contract("_ -> new")
 	public StyledDimensionProperty createOutlineOffsetProperty(Node node) {
-		return createStyledDimensionProperty(StyledPropertyKey.OUTLINE_OFFSET, node, Dimension.zero());
+		DimensionBase fallback = node.outlineOffset != null ? node.outlineOffset : Dimension.zero();
+		return createStyledDimensionProperty(StyledPropertyKey.OUTLINE_OFFSET, node, fallback);
 	}
 	
 	@Contract("_ -> new")
@@ -224,69 +242,71 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	
 	@Contract("_ -> new")
 	public StyledBoxSizingProperty createBoxSizingProperty(Node node) {
-		return createStyledBoxSizingProperty(StyledPropertyKey.BOX_SIZING, node, Node.DEFAULT_BOX_SIZING);
+		Node.BoxSizing fallback = node.boxSizing != null ? node.boxSizing : Node.DEFAULT_BOX_SIZING;
+		return createStyledBoxSizingProperty(StyledPropertyKey.BOX_SIZING, node, fallback);
 	}
 	
-	protected StyledColorProperty createStyledColorProperty(StyledPropertyKey<Color> key, Node node, Color fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveColorProperty(fallbackValue),  (Style.StyledPropertyFactory<Color, AdaptiveObjectProperty<Color>, StyledColorProperty>)StyledColorProperty::new);
+	protected StyledColorProperty createStyledColorProperty(StyledPropertyKey<Color> key, Node node, Color fallback) {
+		return createStyledProperty(key, node, new AdaptiveColorProperty(fallback),  (Style.StyledPropertyFactory<Color, AdaptiveObjectProperty<Color>, StyledColorProperty>)StyledColorProperty::new);
 	}
 	
-	protected StyledDimensionProperty createStyledDimensionProperty(StyledPropertyKey<DimensionBase> key, Node node, DimensionBase fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<DimensionBase, AdaptiveObjectProperty<DimensionBase>, StyledDimensionProperty>)StyledDimensionProperty::new);
+	protected StyledDimensionProperty createStyledDimensionProperty(StyledPropertyKey<DimensionBase> key, Node node, DimensionBase fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<DimensionBase, AdaptiveObjectProperty<DimensionBase>, StyledDimensionProperty>)StyledDimensionProperty::new);
 	}
 	
-	protected StyledDualDimensionProperty createStyledDualDimensionProperty(StyledPropertyKey<DualDimension> key, Node node, DualDimension fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<DualDimension, AdaptiveObjectProperty<DualDimension>, StyledDualDimensionProperty>)StyledDualDimensionProperty::new);
+	protected StyledDualDimensionProperty createStyledDualDimensionProperty(StyledPropertyKey<DualDimension> key, Node node, DualDimension fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<DualDimension, AdaptiveObjectProperty<DualDimension>, StyledDualDimensionProperty>)StyledDualDimensionProperty::new);
 	}
 	
-	protected StyledQuadDimensionProperty createStyledQuadDimensionProperty(StyledPropertyKey<QuadDimension> key, Node node, QuadDimension fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<QuadDimension, AdaptiveObjectProperty<QuadDimension>, StyledQuadDimensionProperty>)StyledQuadDimensionProperty::new);
+	protected StyledQuadDimensionProperty createStyledQuadDimensionProperty(StyledPropertyKey<QuadDimension> key, Node node, QuadDimension fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<QuadDimension, AdaptiveObjectProperty<QuadDimension>, StyledQuadDimensionProperty>)StyledQuadDimensionProperty::new);
 	}
 	
-	protected StyledPositionProperty createStyledPositionProperty(StyledPropertyKey<Node.Position> key, Node node, Node.Position fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<Node.Position, AdaptiveObjectProperty<Node.Position>, StyledPositionProperty>)StyledPositionProperty::new);
+	protected StyledPositionProperty createStyledPositionProperty(StyledPropertyKey<Node.Position> key, Node node, Node.Position fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<Node.Position, AdaptiveObjectProperty<Node.Position>, StyledPositionProperty>)StyledPositionProperty::new);
 	}
 	
-	protected StyledIntProperty createStyledIntProperty(StyledPropertyKey<Integer> key, Node node, int fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveIntProperty(fallbackValue),  (Style.StyledPropertyFactory<Integer, AdaptiveIntProperty, StyledIntProperty>)StyledIntProperty::new);
+	protected StyledIntProperty createStyledIntProperty(StyledPropertyKey<Integer> key, Node node, int fallback) {
+		return createStyledProperty(key, node, new AdaptiveIntProperty(fallback),  (Style.StyledPropertyFactory<Integer, AdaptiveIntProperty, StyledIntProperty>)StyledIntProperty::new);
 	}
 	
-	protected StyledDirectionProperty createStyledDirectionProperty(StyledPropertyKey<Direction> key, Node node, Direction fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<Direction, AdaptiveObjectProperty<Direction>, StyledDirectionProperty>)StyledDirectionProperty::new);
+	protected StyledDirectionProperty createStyledDirectionProperty(StyledPropertyKey<Direction> key, Node node, Direction fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<Direction, AdaptiveObjectProperty<Direction>, StyledDirectionProperty>)StyledDirectionProperty::new);
 	}
 	
-	protected StyledAlignmentProperty createStyledAlignmentProperty(StyledPropertyKey<Alignment> key, Node node, Alignment fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<Alignment, AdaptiveObjectProperty<Alignment>, StyledAlignmentProperty>)StyledAlignmentProperty::new);
+	protected StyledAlignmentProperty createStyledAlignmentProperty(StyledPropertyKey<Alignment> key, Node node, Alignment fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<Alignment, AdaptiveObjectProperty<Alignment>, StyledAlignmentProperty>)StyledAlignmentProperty::new);
 	}
 	
-	protected StyledDistributionProperty createStyledDistributionProperty(StyledPropertyKey<LayoutNode.Distribution> key, Node node, LayoutNode.Distribution fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<LayoutNode.Distribution, AdaptiveObjectProperty<LayoutNode.Distribution>, StyledDistributionProperty>)StyledDistributionProperty::new);
+	protected StyledDistributionProperty createStyledDistributionProperty(StyledPropertyKey<LayoutNode.Distribution> key, Node node, LayoutNode.Distribution fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<LayoutNode.Distribution, AdaptiveObjectProperty<LayoutNode.Distribution>, StyledDistributionProperty>)StyledDistributionProperty::new);
 	}
 	
-	protected StyledCursorProperty createStyledCursorProperty(StyledPropertyKey<CursorType> key, Node node, CursorType fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<CursorType, AdaptiveObjectProperty<CursorType>, StyledCursorProperty>)StyledCursorProperty::new);
+	protected StyledCursorProperty createStyledCursorProperty(StyledPropertyKey<CursorType> key, Node node, CursorType fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<CursorType, AdaptiveObjectProperty<CursorType>, StyledCursorProperty>)StyledCursorProperty::new);
 	}
 	
-	protected StyledLineStyleProperty createStyledLineStyleProperty(StyledPropertyKey<LineStyle> key, Node node, LineStyle fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<LineStyle, AdaptiveObjectProperty<LineStyle>, StyledLineStyleProperty>)StyledLineStyleProperty::new);
+	protected StyledLineStyleProperty createStyledLineStyleProperty(StyledPropertyKey<LineStyle> key, Node node, LineStyle fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<LineStyle, AdaptiveObjectProperty<LineStyle>, StyledLineStyleProperty>)StyledLineStyleProperty::new);
 	}
 	
-	protected StyledStringProperty createStyledStringProperty(StyledPropertyKey<String> key, Node node, String fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<String, AdaptiveObjectProperty<String>, StyledStringProperty>)StyledStringProperty::new);
+	protected StyledStringProperty createStyledStringProperty(StyledPropertyKey<String> key, Node node, String fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<String, AdaptiveObjectProperty<String>, StyledStringProperty>)StyledStringProperty::new);
 	}
 	
-	protected StyledBoxSizingProperty createStyledBoxSizingProperty(StyledPropertyKey<Node.BoxSizing> key, Node node, Node.BoxSizing fallbackValue) {
-		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallbackValue),  (Style.StyledPropertyFactory<Node.BoxSizing, AdaptiveObjectProperty<Node.BoxSizing>, StyledBoxSizingProperty>)StyledBoxSizingProperty::new);
+	protected StyledBoxSizingProperty createStyledBoxSizingProperty(StyledPropertyKey<Node.BoxSizing> key, Node node, Node.BoxSizing fallback) {
+		return createStyledProperty(key, node, new AdaptiveObjectProperty<>(fallback),  (Style.StyledPropertyFactory<Node.BoxSizing, AdaptiveObjectProperty<Node.BoxSizing>, StyledBoxSizingProperty>)StyledBoxSizingProperty::new);
 	}
 	
 	@SuppressWarnings("unchecked")
-	protected <T, A extends AdaptiveProperty<T, ?>, P extends StyledProperty<T, ?, A, ?>> P createStyledProperty(StyledPropertyKey<T> key, Node node, A fallbackValue, Style.StyledPropertyFactory<T, A, P> factory) {
-		Style<T, A> style = getStyle(key, false, fallbackValue.getClass());
+	protected <T, A extends AdaptiveProperty<T, ?>, P extends StyledProperty<T, ?, A, ?>> P createStyledProperty(StyledPropertyKey<T> key, Node node, A fallback, Style.StyledPropertyFactory<T, A, P> factory) {
+		Checks.isNotNull(fallback, "fallback");
+		Style<T, A> style = getStyle(key, false, fallback.getClass());
 		if (style == null) {
 			return null;
 		}
 		
-		P property = style.toProperty(key, node, fallbackValue, factory);
+		P property = style.toProperty(key, node, fallback, factory);
 		List<StyleSheet> sources = this.sources != null ? this.sources : List.of(this);
 		property.setSources(sources);
 		
@@ -297,9 +317,7 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		return property;
 	}
 	
-	protected void trackProperty(StyledProperty<?, ?, ?, ?> property) {
-	
-	}
+	protected void trackProperty(StyledProperty<?, ?, ?, ?> property) {}
 	
 	@Contract("_, true, _ -> !null")
 	@SuppressWarnings("unchecked")
@@ -356,14 +374,14 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	public void destroy() {
 		AssetPools.styleSheets.remove(this);
 		reset();
-		for (Font font : fontFamilies.values()) {
-			font.drop();
-		}
-		fontFamilies.clear();
 	}
 	
 	public void reset() {
 		styles.clear();
+		for (Font font : fontFamilies.values()) {
+			font.drop();
+		}
+		fontFamilies.clear();
 		invalidateCached(this);
 	}
 	
@@ -507,14 +525,14 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		
 		private Default() {
 			// Colors
-			Color buttonText = new Color(0, 0, 0);
-			Color buttonFace = new Color(233, 233, 237);
-			Color buttonHoverFace = new Color(208, 208, 215);
-			Color buttonBorder = new Color(143, 143, 157);
-			Color buttonBorderHover = new Color(103, 103, 116);
-			Color accentColor = new Color(0, 96, 223);
-			Color fieldColor = new Color(255, 255, 255);
-			Color fieldText = new Color(0, 0, 0);
+			Color buttonText = Color.black();
+			Color buttonFace = new Color(233 / 255f, 233 / 255f, 237 / 255f);
+			Color buttonHoverFace = new Color(208 / 255f, 208 / 255f, 215 / 255f);
+			Color buttonBorder = new Color(143 / 255f, 143 / 255f, 157 / 255f);
+			Color buttonBorderHover = new Color(103 / 255f, 103 / 255f, 116 / 255f);
+			Color accentColor = new Color(0f, 96 / 255f, 223 / 255f);
+			Color fieldColor = Color.white();
+			Color fieldText = Color.black();
 			
 			// Selectors
 			SelectorList text = new SelectorList(TypeSelector.P, TypeSelector.H1, TypeSelector.H2, TypeSelector.H3, TypeSelector.H4, TypeSelector.H5, TypeSelector.H6);
@@ -543,7 +561,7 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 			addRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_COLOR, accentColor);
 			
 			addRule(new CompoundSelector(TypeSelector.INPUT, new AttributeSelector(Node.TYPE_ATTRIBUTE, "text")), StyledPropertyKey.CURSOR, CursorType.TEXT);
-			addRule(PseudoElementSelector.PLACEHOLDER, StyledPropertyKey.COLOR, new Color(0, 0, 0, 0.5f));
+			addRule(PseudoElementSelector.PLACEHOLDER, StyledPropertyKey.COLOR, new Color(0f, 0f, 0f, 0.5f));
 			
 			addRule(new CompoundSelector(TypeSelector.INPUT, new AttributeSelector(Node.TYPE_ATTRIBUTE, "range")), StyledPropertyKey.BACKGROUND_COLOR, Color.transparent());
 			addRule(PseudoElementSelector.RANGE_TRACK, StyledPropertyKey.BACKGROUND_COLOR, buttonFace);

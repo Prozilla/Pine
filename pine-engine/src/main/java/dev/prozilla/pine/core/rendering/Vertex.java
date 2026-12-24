@@ -17,6 +17,7 @@ public class Vertex {
 	
 	public static final int ARRAY_TEXTURE_FLAG = 1;
 	public static final int SIGNED_DISTANCE_FIELD_FLAG = 2;
+	public static final int BITMAP_FONT_FLAG = 4;
 	
 	public Vertex() {
 		position = new Vector3f();
@@ -54,7 +55,7 @@ public class Vertex {
 	public void reset() {
 		position.set(0);
 		normal.set(0);
-		color.set(0, 0, 0, 1f);
+		color.set(0f, 0f, 0f, 1f);
 		textureCoordinates.set(0);
 		resetTexture();
 	}
@@ -71,6 +72,8 @@ public class Vertex {
 			}
 			if (texture.getEncoding() == Texture.Encoding.SIGNED_DISTANCE_FIELD) {
 				flags |= SIGNED_DISTANCE_FIELD_FLAG;
+			} else if (texture.getEncoding() == Texture.Encoding.BITMAP_FONT) {
+				flags |= BITMAP_FONT_FLAG;
 			}
 			
 			textureId = texture.getId();

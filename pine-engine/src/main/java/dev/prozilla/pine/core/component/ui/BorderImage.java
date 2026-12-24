@@ -1,5 +1,6 @@
 package dev.prozilla.pine.core.component.ui;
 
+import dev.prozilla.pine.common.Holdable;
 import dev.prozilla.pine.common.asset.image.TextureAsset;
 import dev.prozilla.pine.common.asset.pool.AssetPools;
 import dev.prozilla.pine.common.math.vector.Vector4f;
@@ -17,9 +18,20 @@ public class BorderImage extends Component {
 	}
 	
 	public BorderImage(TextureAsset texture) {
-		this.texture = Checks.isNotNull(texture, "texture");
+		this.texture = Holdable.hold(Checks.isNotNull(texture, "texture"));
 		slice = new Vector4f();
 		fill = false;
+	}
+	
+	public void setTexture(TextureAsset texture) {
+		Checks.isNotNull(texture, "texture");
+		this.texture = Holdable.swap(this.texture, texture);
+	}
+	
+	@Override
+	public void destroy() {
+		super.destroy();
+		texture = Holdable.drop(texture);
 	}
 
 }

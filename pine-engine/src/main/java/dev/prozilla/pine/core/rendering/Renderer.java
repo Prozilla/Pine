@@ -34,6 +34,7 @@ import java.util.Objects;
 import static org.lwjgl.glfw.GLFW.glfwGetCurrentContext;
 import static org.lwjgl.glfw.GLFW.glfwGetFramebufferSize;
 import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL33.GL_ONE_MINUS_SRC1_COLOR;
 
 // TODO: Split drawing methods into separate helpers
 /**
@@ -80,6 +81,8 @@ public class Renderer implements Initializable, Destructible {
 	// Config options
 	private Color fallbackColor;
 	private RenderMode renderMode;
+	private boolean blendEnabled;
+	private boolean depthTestEnabled;
 	private boolean snapPixels;
 	private boolean shadowsEnabled;
 	private int shadowMapSize;
@@ -114,35 +117,12 @@ public class Renderer implements Initializable, Destructible {
 	@Override
 	public void init() {
 		setupBuffers();
-		
-		// Optimization: discard triangles with opacity < 0.1
-//		glEnable(GL_ALPHA_TEST);
-//		glAlphaFunc(GL_GREATER, 0.1f);
-		
-		// Read config options
-		RenderConfig config = getConfig();
-		config.enableBlend.read((enableBlend) -> {
-			if (enableBlend) {
-				glEnable(GL_BLEND);
-				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-			}
-		});
-		config.enableDepthTest.read((enableDepthTest) -> {
-			if (enableDepthTest) {
-				// TO DO: improve depth handling to avoid sorting renderers and use only depth test instead
-				glEnable(GL_DEPTH_TEST);
-				glDepthFunc(GL_LEQUAL);
-			}
-		});
-		config.snapPixels.read((snapPixels) -> {
-			this.snapPixels = snapPixels;
-		});
-		
+		readRenderConfig();
 		createFont();
 		reset();
 	}
 	
-	public void initPreview(int width, int height) {
+	public void initGuest(int width, int height) {
 		try {
 			frameBufferObject = new FrameBufferObject(width, height);
 			frameBufferObject.init();
@@ -151,12 +131,53 @@ public class Renderer implements Initializable, Destructible {
 		}
 		
 		setupBuffers();
+		readRenderConfig();
 		createFont();
 		reset();
 	}
 	
+	public void resizeGuest(int width, int height) {
+		if (frameBufferObject != null) {
+			frameBufferObject.resize(width, height);
+			resize();
+		}
+	}
+	
+	private void readRenderConfig() {
+		RenderConfig config = getConfig();
+		config.enableBlend.read((enableBlend) -> {
+			blendEnabled = enableBlend;
+			applyBlendState();
+		});
+		config.enableDepthTest.read((enableDepthTest) -> {
+			depthTestEnabled = enableDepthTest;
+			applyDepthTestState();
+		});
+		config.snapPixels.read((snapPixels) -> {
+			this.snapPixels = snapPixels;
+		});
+	}
+	
+	private void applyBlendState() {
+		if (blendEnabled) {
+			glEnable(GL_BLEND);
+			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		} else {
+			glDisable(GL_BLEND);
+		}
+	}
+	
+	private void applyDepthTestState() {
+		if (depthTestEnabled) {
+			glEnable(GL_DEPTH_TEST);
+			glDepthFunc(GL_LEQUAL);
+		} else {
+			glDisable(GL_DEPTH_TEST);
+		}
+	}
+	
 	private void createFont() {
-		defaultFont = new Font();
+		defaultFont = Font.createDefault();
 		defaultFont.hold();
 	}
 	
@@ -207,7 +228,20 @@ public class Renderer implements Initializable, Destructible {
 		if (isRendering) {
 			flush();
 		}
+		applyClearColor();
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	}
+	
+	private void applyClearColor() {
+		if (application.getCurrentScene() != null) {
+			CameraData camera = application.getCurrentScene().getCameraData();
+			if (camera != null && camera.skybox != null && camera.skybox.hasColor()) {
+				Color color = camera.skybox.color;
+				glClearColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+				return;
+			}
+		}
+		glClearColor(0f, 0f, 0f, 1f);
 	}
 	
 	public void clearColorBuffer() {
@@ -247,7 +281,14 @@ public class Renderer implements Initializable, Destructible {
 		
 		if (frameBufferObject != null) {
 			frameBufferObject.bind();
+		} else {
+			glViewport(0, 0, viewWidth, viewHeight);
 		}
+		
+		applyBlendState();
+		applyDepthTestState();
+		glDisable(GL_SCISSOR_TEST);
+		isRenderRegionEnabled = false;
 		
 		if (activeTexture != null) {
 			activeTexture.unbind();
@@ -260,6 +301,9 @@ public class Renderer implements Initializable, Destructible {
 		totalVertices = 0;
 		renderPass = RenderPass.DEFAULT;
 		resetMaterial();
+		if (getProgram() != null) {
+			initProgram(getProgram());
+		}
 	}
 	
 	/**
@@ -308,9 +352,18 @@ public class Renderer implements Initializable, Destructible {
 			activeTexture.bind();
 		}
 		
+		boolean useDualSourceBlend = blendEnabled && getProgram().usesDualSourceBlend();
+		if (useDualSourceBlend) {
+			glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC1_COLOR);
+		}
+		
 		// Upload and draw batch
 		vertexBufferObject.uploadSubData(VertexBufferObject.Target.ARRAY_BUFFER, 0, vertices);
 		glDrawArrays(GL_TRIANGLES, 0, vertexCount);
+		
+		if (useDualSourceBlend) {
+			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		}
 		
 		// Clear vertex data for next batch
 		vertices.clear();
@@ -782,7 +835,7 @@ public class Renderer implements Initializable, Destructible {
 	}
 	
 	public void setTexture(TextureAsset newTexture) {
-		if (newTexture == null || (activeTexture != null && activeTexture.hasEqualLocation(newTexture))) {
+		if (newTexture == null || !newTexture.isValid() || (activeTexture != null && activeTexture.hasEqualLocation(newTexture))) {
 			return;
 		}
 		
@@ -933,7 +986,9 @@ public class Renderer implements Initializable, Destructible {
 		MemoryUtil.memFree(vertices);
 		
 		// Dispose of shader programs
-		ShaderProgram.destroyAll();
+		if (application.isHost()) {
+			ShaderProgram.destroyAll();
+		}
 		Destructible.destroy(vertexArrayObject, vertexBufferObject, frameBufferObject, shadowBuffer);
 		
 		// Dispose of fonts
@@ -1035,6 +1090,18 @@ public class Renderer implements Initializable, Destructible {
 		flush();
 		this.modelMatrix = modelMatrix;
 		getProgram().modelUniform.setValue(modelMatrix);
+	}
+	
+	public float snapLocalX(float localX) {
+		return isModelAligned2D() ? Math.round(modelMatrix.m03 + localX) - modelMatrix.m03 : localX;
+	}
+	
+	public float snapLocalY(float localY) {
+		return isModelAligned2D() ? Math.round(modelMatrix.m13 + localY) - modelMatrix.m13 : localY;
+	}
+	
+	private boolean isModelAligned2D() {
+		return modelMatrix.m00 == 1f && modelMatrix.m01 == 0f && modelMatrix.m10 == 0f && modelMatrix.m11 == 1f;
 	}
 	
 	public void resetMaterial() {

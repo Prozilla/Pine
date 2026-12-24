@@ -6,15 +6,31 @@ import dev.prozilla.pine.core.rendering.HeadlessRenderer;
 import dev.prozilla.pine.core.rendering.Renderer;
 import dev.prozilla.pine.core.state.HeadlessTimer;
 import dev.prozilla.pine.core.state.Timer;
+import dev.prozilla.pine.core.state.input.GuestInput;
 import dev.prozilla.pine.core.state.input.HeadlessInput;
 import dev.prozilla.pine.core.state.input.Input;
 
 public enum ApplicationMode {
-	/** A standalone application renders inside its own window. */
-	STANDALONE(true, true),
-	/** An embedded application is rendered inside a frame buffer in another application. */
-	EMBEDDED(false, true),
-	/** A headless application does not render anywhere. */
+	/** An application that runs independently. */
+	HOST(true, true),
+	/** An application that runs inside another application. */
+	GUEST(false, true) {
+		@Override
+		public Window createWindow(Application application) {
+			return new GuestWindow(application);
+		}
+		
+		@Override
+		public AudioDevice createAudioDevice(Application application) {
+			return new HeadlessAudioDevice(application);
+		}
+		
+		@Override
+		public Input createInput(Application application) {
+			return new GuestInput(application);
+		}
+	},
+	/** An application that runs without rendering to a window. */
 	HEADLESS(false, false) {
 		@Override
 		public Window createWindow(Application application) {
@@ -42,30 +58,47 @@ public enum ApplicationMode {
 		}
 	};
 	
-	public final boolean usesOpenGL;
-	public final boolean renders;
+	/** Whether an application in this mode owns the rendering context. */
+	public final boolean ownsRendering;
+	/** Whether an application in this mode has access to a rendering context. */
+	public final boolean hasRendering;
 	
-	ApplicationMode(boolean usesOpenGL, boolean renders) {
-		this.usesOpenGL = usesOpenGL;
-		this.renders = renders;
+	ApplicationMode(boolean ownsRendering, boolean hasRendering) {
+		this.ownsRendering = ownsRendering;
+		this.hasRendering = hasRendering;
 	}
 	
+	/**
+	 * Creates a window for an application in this mode.
+	 */
 	public Window createWindow(Application application) {
 		return new Window(application);
 	}
 	
+	/**
+	 * Creates a timer for an application in this mode.
+	 */
 	public Timer createTimer() {
 		return new Timer();
 	}
 	
+	/**
+	 * Creates a renderer for an application in this mode.
+	 */
 	public Renderer createRenderer(Application application) {
 		return new Renderer(application);
 	}
 	
+	/**
+	 * Creates an audio device for an application in this mode.
+	 */
 	public AudioDevice createAudioDevice(Application application) {
 		return new AudioDevice(application);
 	}
 	
+	/**
+	 * Creates an input handler for an application in this mode.
+	 */
 	public Input createInput(Application application) {
 		return new Input(application);
 	}

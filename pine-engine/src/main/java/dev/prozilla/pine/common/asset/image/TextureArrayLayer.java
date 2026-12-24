@@ -49,6 +49,11 @@ public class TextureArrayLayer implements TextureAsset, Cloneable<TextureArrayLa
 	}
 	
 	@Override
+	public boolean isValid() {
+		return textureArray.isValid();
+	}
+	
+	@Override
 	public int getId() {
 		return layer;
 	}

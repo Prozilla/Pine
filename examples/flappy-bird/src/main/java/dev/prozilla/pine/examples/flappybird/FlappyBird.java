@@ -22,6 +22,7 @@ public class FlappyBird {
 	public static final int HEIGHT = BackgroundScript.HEIGHT;
 	
 	public static ApplicationBuilder getApplication() {
+		Pine.enableExperimentalFeatures();
 		ApplicationBuilder flappyBird = new ApplicationBuilder();
 		
 		flappyBird.setTitle(TITLE);
@@ -44,7 +45,6 @@ public class FlappyBird {
 	}
 	
 	public static void main(String[] args) {
-		Pine.enableExperimentalFeatures();
 		ApplicationBuilder flappyBird = getApplication();
 		flappyBird.build().run();
 	}

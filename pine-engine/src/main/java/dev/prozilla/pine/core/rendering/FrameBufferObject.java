@@ -14,9 +14,10 @@ import static org.lwjgl.opengl.GL30.*;
 public class FrameBufferObject implements Initializable, Destructible {
 	
 	private final int id;
+	private int depthRenderbufferId;
 	private Texture texture;
-	private final int width;
-	private final int height;
+	private int width;
+	private int height;
 	
 	public FrameBufferObject(int width, int height) {
 		this.width = width;
@@ -27,21 +28,54 @@ public class FrameBufferObject implements Initializable, Destructible {
 	}
 	
 	/**
-	 * Initializes this frame buffer object with a texture.
+	 * Initializes this frame buffer object.
 	 */
 	@Override
 	public void init() {
 		bind();
+		attachBuffers();
+		checkStatus();
+		unbind();
+	}
+	
+	public void resize(int width, int height) {
+		if (width <= 0 || height <= 0 || (this.width == width && this.height == height)) {
+			return;
+		}
 		
+		this.width = width;
+		this.height = height;
+		
+		destroyAttachments();
+		bind();
+		attachBuffers();
+		checkStatus();
+		unbind();
+	}
+	
+	private void attachBuffers() {
 		// Create texture to use as color attachment
 		texture = new Texture(width, height);
 		texture.setFilter(Texture.Filter.LINEAR);
-		
-		// Attach texture to frame buffer
 		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture.getId(), 0);
 		
-		checkStatus();
-		unbind();
+		// Create renderbuffer for depth and stencil attachment
+		depthRenderbufferId = glGenRenderbuffers();
+		glBindRenderbuffer(GL_RENDERBUFFER, depthRenderbufferId);
+		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, depthRenderbufferId);
+		glBindRenderbuffer(GL_RENDERBUFFER, 0);
+	}
+	
+	private void destroyAttachments() {
+		if (texture != null) {
+			texture.destroy();
+			texture = null;
+		}
+		if (depthRenderbufferId != 0) {
+			glDeleteRenderbuffers(depthRenderbufferId);
+			depthRenderbufferId = 0;
+		}
 	}
 	
 	public void bind() {
@@ -64,8 +98,8 @@ public class FrameBufferObject implements Initializable, Destructible {
 	 */
 	@Override
 	public void destroy() {
+		destroyAttachments();
 		glDeleteFramebuffers(id);
-		texture.destroy();
 	}
 	
 	public Texture getTexture() {

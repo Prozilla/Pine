@@ -1,0 +1,75 @@
+.menu-bar {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 28px;
+	padding: 0 4px;
+	flex-direction: row;
+	align-items: center;
+	background-color: hsl(214, 13%, 11%);
+	box-sizing: border-box;
+}
+
+.menu-group {
+	position: relative;
+	height: 100%;
+	flex-direction: row;
+	align-items: center;
+}
+
+.menu-trigger {
+	padding: 4px 10px;
+	font-size: 14px;
+	color: hsl(214, 29%, 81%);
+	background-color: transparent;
+	border-style: none;
+	border-width: 0;
+	cursor: default;
+}
+
+.menu-trigger:hover, .menu-trigger.open {
+	color: hsl(216, 28%, 93%);
+	background-color: hsl(213, 11%, 16%);
+}
+
+.menu-trigger:focus-visible, .menu-item:focus-visible {
+	outline-style: none;
+	outline-width: 0;
+}
+
+.menu-dropdown {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	width: 180px;
+	padding: 4px 0;
+	flex-direction: column;
+	background-color: hsl(213, 11%, 16%);
+	border: 1px solid hsl(210, 7%, 28%);
+	box-sizing: border-box;
+}
+
+.menu-item {
+	width: 100%;
+	padding: 5px 12px;
+	font-size: 14px;
+	color: hsl(214, 29%, 81%);
+	background-color: transparent;
+	border-style: none;
+	border-width: 0;
+	box-sizing: border-box;
+	cursor: default;
+}
+
+.menu-item:hover {
+	color: hsl(216, 28%, 93%);
+	background-color: hsl(210, 9%, 22%);
+}
+
+.menu-separator {
+	width: 100%;
+	height: 1px;
+	margin: 4px 0;
+	background-color: hsl(210, 7%, 28%);
+}

@@ -1,11 +1,17 @@
 package dev.prozilla.pine.common.asset.view;
 
+import dev.prozilla.pine.common.Holdable;
 import dev.prozilla.pine.common.asset.Asset;
 import dev.prozilla.pine.common.asset.pool.AssetPools;
+import dev.prozilla.pine.common.asset.style.StyleSheet;
 import dev.prozilla.pine.core.component.ui.ViewNode;
 import dev.prozilla.pine.core.entity.Entity;
 import dev.prozilla.pine.core.entity.prefab.ui.NodePrefab;
 import dev.prozilla.pine.core.scene.Scene;
+
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class View implements Asset {
 	
@@ -14,6 +20,7 @@ public class View implements Asset {
 	public String path;
 	public Controller controller;
 	
+	private final Set<StyleSheet> styleSheets;
 	private int holderCount;
 	
 	public View(NodePrefab prefab) {
@@ -28,6 +35,32 @@ public class View implements Asset {
 		this.prefab = prefab;
 		this.name = name;
 		this.path = path;
+		
+		styleSheets = new LinkedHashSet<>();
+		if (prefab != null) {
+			holdStyleSheets(prefab.getStyleSheets());
+		}
+	}
+	
+	public void addStyleSheets(Collection<? extends StyleSheet> styleSheets) {
+		if (styleSheets == null) {
+			return;
+		}
+		if (prefab != null) {
+			prefab.addStyleSheets(styleSheets);
+		}
+		holdStyleSheets(styleSheets);
+	}
+	
+	private void holdStyleSheets(Collection<? extends StyleSheet> styleSheets) {
+		if (styleSheets == null) {
+			return;
+		}
+		for (StyleSheet styleSheet : styleSheets) {
+			if (styleSheet != null && this.styleSheets.add(styleSheet)) {
+				styleSheet.hold();
+			}
+		}
 	}
 	
 	/**
@@ -82,6 +115,10 @@ public class View implements Asset {
 	@Override
 	public void destroy() {
 		AssetPools.views.remove(this);
+		for (StyleSheet styleSheet : styleSheets) {
+			Holdable.drop(styleSheet);
+		}
+		styleSheets.clear();
 	}
 	
 }

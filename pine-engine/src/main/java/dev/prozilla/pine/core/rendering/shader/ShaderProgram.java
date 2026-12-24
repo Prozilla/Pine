@@ -93,7 +93,7 @@ public abstract class ShaderProgram implements Destructible, Initializable {
 			attachShader(geometryShader);
 		}
 		attachShader(fragmentShader);
-		if (GL.getCapabilities().OpenGL32) {
+		if (GL.getCapabilities().OpenGL32 && getOutputVariableName() != null) {
 			bindFragmentDataLocation(0, getOutputVariableName());
 		}
 		link();
@@ -164,6 +164,10 @@ public abstract class ShaderProgram implements Destructible, Initializable {
 	}
 	
 	protected abstract int[] getAttributeSizes();
+	
+	public boolean usesDualSourceBlend() {
+		return false;
+	}
 	
 	protected void setupUniforms() {
 		projectionUniform = new Matrix4fUniform("uProjection", this);

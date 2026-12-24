@@ -14,6 +14,8 @@ import dev.prozilla.pine.core.system.standard.ui.text.TextRenderer;
 
 public final class TextInputRenderer extends RenderSystem {
 	
+	private static final Color SELECTION_COLOR = new Color(0f, 0.375f, 0.875f, 0.5f);
+	
 	public TextInputRenderer() {
 		super(TextInputNode.class, TextNode.class, Node.class);
 		setRenderPass(RenderPass.OVERLAY);
@@ -72,7 +74,7 @@ public final class TextInputRenderer extends RenderSystem {
 			float selectionLeft = Math.min(cursorScreenX, clampedAnchorX);
 			float selectionWidth = Math.abs(cursorScreenX - clampedAnchorX);
 			
-			renderer.drawRect(selectionLeft, y, 0, selectionWidth, textNode.getFontSize(), new Color(0, 96, 223).setAlpha(0.5f));
+			renderer.drawRect(selectionLeft, y, 0, selectionWidth, textNode.getFontSize(), SELECTION_COLOR);
 		}
 		
 		// Draw cursor

@@ -15,7 +15,7 @@ public class Collider extends Component implements ColoredRenderable {
 	/** The offset of this collider from the entity's position. */
 	public Vector3f offset;
 	
-	public static final Color DEFAULT_COLOR = new Color(140, 255, 140, 175);
+	public static final Color DEFAULT_COLOR = new Color(0.55f, 1f, 0.55f, 0.75f);
 	
 	/**
 	 * Creates a collider with a given offset.

@@ -51,7 +51,8 @@ public class NodeRoot extends Component implements NodeContext {
 			
 			TextPrefab textPrefab = new TextPrefab(text);
 			textPrefab.setColor(Color.white());
-			textPrefab.setPadding(new QuadDimension(8, 4));
+			textPrefab.setPadding(new QuadDimension(4, 8));
+			textPrefab.setMargin(QuadDimension.zero());
 			tooltipPrefab.addChild(textPrefab);
 
 			return getScene().addEntity(tooltipPrefab);

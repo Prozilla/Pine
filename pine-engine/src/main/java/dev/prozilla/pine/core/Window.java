@@ -40,10 +40,10 @@ public class Window implements Initializable, Destructible, Printable {
 	private GLFWWindowSizeCallback windowSizeCallback;
 	protected boolean isInitialized;
 	
-	private final Application application;
-	private final Renderer renderer;
-	private final WindowConfig config;
-	private final Logger logger;
+	protected final Application application;
+	protected final Renderer renderer;
+	protected final WindowConfig config;
+	protected final Logger logger;
 	
 	public Window(Application application) {
 		this.application = application;

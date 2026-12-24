@@ -49,9 +49,8 @@ public final class NodeInputHandler extends InputSystemBase {
 			}
 			
 			// Apply hover modifier when node or child node is hovered
-			node.toggleModifier(Node.HOVER_MODIFIER, cursorHit || isChildHovered);
-			
 			node.cursorHit = cursorHit;
+			node.toggleModifier(Node.HOVER_MODIFIER, cursorHit || isChildHovered);
 			
 			if (node.cursorHit || isChildHovered) {
 				if (node.getTooltipText() != null && (!isChildHovered || !node.getRoot().isTooltipShown())) {

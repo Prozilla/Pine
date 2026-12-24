@@ -1,5 +1,6 @@
 package dev.prozilla.pine.examples.sokoban;
 
+import dev.prozilla.pine.common.Holdable;
 import dev.prozilla.pine.common.asset.audio.AudioSource;
 import dev.prozilla.pine.common.asset.pool.AssetPools;
 import dev.prozilla.pine.common.asset.text.Font;
@@ -16,6 +17,7 @@ public class GameManager extends ApplicationManager {
 	public static GameManager instance;
 	
 	public Font font;
+	private AudioSource music;
 	
 	public Level level;
 	public int completedCrates;
@@ -39,16 +41,22 @@ public class GameManager extends ApplicationManager {
 	
 	@Override
 	public void onInit(long window) {
-		font = AssetPools.fonts.load("fonts/poppins/Poppins-Regular.ttf");
+		font = Holdable.hold(AssetPools.fonts.load("fonts/poppins/Poppins-Regular.ttf"));
 		
 		// Play background music
 		if (ENABLE_MUSIC || !Application.isDevMode()) {
-			AudioSource music = AssetPools.audioSources.load("audio/pixel-playground.ogg");
+			music = Holdable.hold(AssetPools.audioSources.load("audio/pixel-playground.ogg"));
 			music.init();
 			music.setVolume(0.21f);
 			music.setLoop(true);
 			music.play();
 		}
+	}
+	
+	@Override
+	public void onDestroy() {
+		font = Holdable.drop(font);
+		music = Holdable.drop(music);
 	}
 	
 	public void hostGame(int port) {

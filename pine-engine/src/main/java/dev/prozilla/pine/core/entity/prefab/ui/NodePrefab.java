@@ -388,7 +388,7 @@ public class NodePrefab extends LayerPrefab {
 			node.borderWidth = border.clone();
 		}
 		if (borderImage != null) {
-			node.borderImage = borderImage;
+			node.setBorderImage(borderImage);
 			node.borderImageSlice = borderImageSlice.clone();
 			node.borderImageSliceFill = borderImageSliceFill;
 		}

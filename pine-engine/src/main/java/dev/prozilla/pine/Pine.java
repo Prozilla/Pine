@@ -111,6 +111,9 @@ public final class Pine {
 	 * @see dev.prozilla.pine.common.Experimental
 	 */
 	public static void enableExperimentalFeatures() {
+		if (enableExperimentalFeatures) {
+			return;
+		}
 		enableExperimentalFeatures = true;
 		Logger.system.warn("Experimental features are enabled.");
 	}

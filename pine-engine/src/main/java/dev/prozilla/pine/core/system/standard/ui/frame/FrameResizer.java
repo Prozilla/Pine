@@ -16,7 +16,11 @@ public final class FrameResizer extends UpdateSystem {
 		Node node = chunk.getComponent(Node.class);
 		FrameNode frame = chunk.getComponent(FrameNode.class);
 		
-		node.currentInnerSize.x = frame.getWidth();
-		node.currentInnerSize.y = frame.getHeight();
+		if (node.getWidth() == 0) {
+			node.currentInnerSize.x = frame.getWidth() + node.getBoxLeft() + node.getBoxRight();
+		}
+		if (node.getHeight() == 0) {
+			node.currentInnerSize.y = frame.getHeight() + node.getBoxTop() + node.getBoxBottom();
+		}
 	}
 }

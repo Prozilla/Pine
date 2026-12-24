@@ -19,7 +19,7 @@ public class ColourTest {
 		assertEquals(new Color(0.25f, 0.5f, 0.75f), new Colour(0.25f, 0.5f, 0.75f));
 		assertEquals(Color.hex("#FFF"), Colour.hex("#FFF"));
 		assertEquals(Color.rebeccaPurple(), Colour.rebeccaPurple());
-		assertEquals(Color.hsl(30, 70, 50), Colour.hsl(30, 70, 50));
+		assertEquals(Color.hsl(0.3f, 0.7f, 0.5f), Colour.hsl(0.3f, 0.7f, 0.5f));
 		
 		assertEquals(new ColorParser().read("rgba(0.25, 0.75, 0.5, 1)"), new ColourParser().read("rgba(0.25, 0.75, 0.5, 1)"));
 	}

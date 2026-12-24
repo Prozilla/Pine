@@ -51,29 +51,7 @@ public class Color implements Printable, Transferable<Color> {
 	 * @param alpha The transparency. Range from 0f to 1f.
 	 */
 	public Color(float red, float green, float blue, float alpha) {
-		setRGB(red, green, blue);
-		setAlpha(alpha);
-	}
-	
-	/**
-	 * Creates an RGB-Color with an alpha value of 1.
-	 * @param red The red component. Range from 0 to 255.
-	 * @param green The green component. Range from 0 to 255.
-	 * @param blue The blue component. Range from 0 to 255.
-	 */
-	public Color(int red, int green, int blue) {
-		this(red, green, blue, 255);
-	}
-	
-	/**
-	 * Creates an RGBA-Color.
-	 * @param red The red component. Range from 0 to 255.
-	 * @param green The green component. Range from 0 to 255.
-	 * @param blue The blue component. Range from 0 to 255.
-	 * @param alpha The transparency. Range from 0 to 255.
-	 */
-	public Color(int red, int green, int blue, int alpha) {
-		setRGB(red, green, blue);
+		set(red, green, blue);
 		setAlpha(alpha);
 	}
 	
@@ -83,31 +61,18 @@ public class Color implements Printable, Transferable<Color> {
 		target.set(getRed(), getGreen(), getBlue(), getAlpha());
 	}
 	
-	public Color setRGB(Color color) {
-		setRGB(color.getRed(), color.getGreen(), color.getBlue());
-		return this;
-	}
-	
-	public Color set(int red, int green, int blue, int alpha) {
-		setRGB(red, green, blue);
-		setAlpha(alpha);
+	public Color set(Color color) {
+		set(color.getRed(), color.getGreen(), color.getBlue());
 		return this;
 	}
 	
 	public Color set(float red, float green, float blue, float alpha) {
-		setRGB(red, green, blue);
+		set(red, green, blue);
 		setAlpha(alpha);
 		return this;
 	}
 	
-	public Color setRGB(int red, int green, int blue) {
-		setRed(red);
-		setGreen(green);
-		setBlue(blue);
-		return this;
-	}
-	
-	public Color setRGB(float red, float green, float blue) {
+	public Color set(float red, float green, float blue) {
 		setRed(red);
 		setGreen(green);
 		setBlue(blue);
@@ -132,14 +97,6 @@ public class Color implements Printable, Transferable<Color> {
 	}
 	
 	/**
-	 * Sets the red component.
-	 * @param red The red component. Range from 0 to 255.
-	 */
-	public Color setRed(int red) {
-		return setRed(red / 255f);
-	}
-	
-	/**
 	 * Returns the green component. Range from 0f to 1f.
 	 * @return The green component.
 	 */
@@ -154,14 +111,6 @@ public class Color implements Printable, Transferable<Color> {
 	public Color setGreen(float green) {
 		this.green = MathUtils.clamp(green, 0f, 1f);
 		return this;
-	}
-	
-	/**
-	 * Sets the green component.
-	 * @param green The green component. Range from 0 to 255.
-	 */
-	public Color setGreen(int green) {
-		return setGreen(green / 255f);
 	}
 	
 	/**
@@ -182,14 +131,6 @@ public class Color implements Printable, Transferable<Color> {
 	}
 	
 	/**
-	 * Sets the blue component.
-	 * @param blue The blue component. Range from 0 to 255.
-	 */
-	public Color setBlue(int blue) {
-		return setBlue(blue / 255f);
-	}
-	
-	/**
 	 * Returns the transparency. Range from 0f to 1f.
 	 * @return The transparency.
 	 */
@@ -206,16 +147,8 @@ public class Color implements Printable, Transferable<Color> {
 		return this;
 	}
 	
-	/**
-	 * Sets the transparency.
-	 * @param alpha The transparency. Range from 0 to 255.
-	 */
-	public Color setAlpha(int alpha) {
-		return setAlpha(alpha / 255f);
-	}
-	
 	public Color multiply(float scalar) {
-		setRGB(red * scalar, green * scalar, blue * scalar);
+		set(red * scalar, green * scalar, blue * scalar);
 		setAlpha(alpha * scalar);
 		return this;
 	}
@@ -307,14 +240,21 @@ public class Color implements Printable, Transferable<Color> {
 		}
 	}
 	
-	public static Color hsl(int hue, int saturation, int lightness) {
-		return hsl(hue / 255f, saturation / 255f, lightness / 255f);
+	public static Color hsla(float hue, float saturation, float lightness, float alpha) {
+		return hsl(hue, saturation, lightness).setAlpha(alpha);
 	}
 	
 	/**
 	 * Source: <a href="https://stackoverflow.com/a/9493060/17069783">HSL to RGB color conversion</a>
 	 */
 	public static Color hsl(float hue, float saturation, float lightness) {
+		hue %= 1f;
+		if (hue < 0f) {
+			hue += 1f;
+		}
+		saturation = MathUtils.clamp(saturation, 0f, 1f);
+		lightness = MathUtils.clamp(lightness, 0f, 1f);
+		
 		float red, green, blue;
 		
 		if (saturation == 0) {
@@ -343,40 +283,67 @@ public class Color implements Printable, Transferable<Color> {
 	}
 	
 	public static Color hex(String hex) throws NumberFormatException {
-		if (!hex.startsWith("#")) {
-			hex = "#" + hex;
+		Checks.isNotNull(hex, "hex");
+		int offset = !hex.isEmpty() && hex.charAt(0) == '#' ? 1 : 0;
+		int length = hex.length() - offset;
+		if (length == 3 || length == 4) {
+			int r = hexDigit(hex.charAt(offset));
+			int g = hexDigit(hex.charAt(offset + 1));
+			int b = hexDigit(hex.charAt(offset + 2));
+			int a = length == 4 ? hexDigit(hex.charAt(offset + 3)) : 15;
+			if ((r | g | b | a) < 0) {
+				throw new NumberFormatException("Invalid hexadecimal character in color: " + hex);
+			}
+			return new Color(r / 15f, g / 15f, b / 15f, a / 15f);
 		}
-		if (hex.length() == 4) {
-			hex = hex.replaceAll("[a-zA-Z0-9]", "$0$0");
+		if (length == 6 || length == 8) {
+			int r1 = hexDigit(hex.charAt(offset));
+			int r2 = hexDigit(hex.charAt(offset + 1));
+			int g1 = hexDigit(hex.charAt(offset + 2));
+			int g2 = hexDigit(hex.charAt(offset + 3));
+			int b1 = hexDigit(hex.charAt(offset + 4));
+			int b2 = hexDigit(hex.charAt(offset + 5));
+			int a1 = length == 8 ? hexDigit(hex.charAt(offset + 6)) : 15;
+			int a2 = length == 8 ? hexDigit(hex.charAt(offset + 7)) : 15;
+			if ((r1 | r2 | g1 | g2 | b1 | b2 | a1 | a2) < 0) {
+				throw new NumberFormatException("Invalid hexadecimal character in color: " + hex);
+			}
+			return new Color(((r1 << 4) | r2) / 255f, ((g1 << 4) | g2) / 255f, ((b1 << 4) | b2) / 255f, ((a1 << 4) | a2) / 255f);
 		}
-		
-		int i = Integer.decode(hex);
-		
-		if ((i >>> 24) != 0) {
-			return new Color((i >> 24) & 0xFF, (i >> 16) & 0xFF, (i >> 8) & 0xFF, i & 0xFF);
-		} else {
-			return new Color((i >> 16) & 0xFF, (i >> 8) & 0xFF, i & 0xFF);
+		throw new NumberFormatException("Invalid hexadecimal color length: " + hex);
+	}
+	
+	private static int hexDigit(char c) {
+		if (c >= '0' && c <= '9') {
+			return c - '0';
 		}
+		if (c >= 'a' && c <= 'f') {
+			return c - 'a' + 10;
+		}
+		if (c >= 'A' && c <= 'F') {
+			return c - 'A' + 10;
+		}
+		return -1;
 	}
 	
 	public static Color white() {
-		return new Color(255, 255, 255);
+		return new Color(1f, 1f, 1f);
 	}
 	
 	public static Color black() {
-		return new Color(0, 0, 0);
+		return new Color(0f, 0f, 0f);
 	}
 	
 	public static Color red() {
-		return new Color(255, 0, 0);
+		return new Color(1f, 0f, 0f);
 	}
 	
 	public static Color green() {
-		return new Color(0, 128, 0);
+		return new Color(0f, 128 / 255f, 0f);
 	}
 	
 	public static Color blue() {
-		return new Color(0, 0, 255);
+		return new Color(0f, 0f, 1f);
 	}
 	
 	public static Color transparent() {
@@ -384,155 +351,155 @@ public class Color implements Printable, Transferable<Color> {
 	}
 	
 	public static Color aqua() {
-		return new Color(0, 255, 255);
+		return new Color(0f, 1f, 1f);
 	}
 	
 	public static Color cyan() {
-		return new Color(0, 255, 255);
+		return new Color(0f, 1f, 1f);
 	}
 	
 	public static Color darkBlue() {
-		return new Color(0, 0, 139);
+		return new Color(0f, 0f, 139 / 255f);
 	}
 	
 	public static Color darkCyan() {
-		return new Color(0, 139, 139);
+		return new Color(0f, 139 / 255f, 139 / 255f);
 	}
 	
 	public static Color darkGray() {
-		return new Color(169, 169, 169);
+		return new Color(169 / 255f, 169 / 255f, 169 / 255f);
 	}
 	
 	public static Color darkGreen() {
-		return new Color(0, 100, 0);
+		return new Color(0f, 100 / 255f, 0f);
 	}
 	
 	public static Color darkMagenta() {
-		return new Color(139, 0, 139);
+		return new Color(139 / 255f, 0f, 139 / 255f);
 	}
 	
 	public static Color darkOrange() {
-		return new Color(255, 140, 0);
+		return new Color(1f, 140 / 255f, 0f);
 	}
 	
 	public static Color darkRed() {
-		return new Color(139, 0, 0);
+		return new Color(139 / 255f, 0f, 0f);
 	}
 	
 	public static Color dimGray() {
-		return new Color(105, 105, 105);
+		return new Color(105 / 255f, 105 / 255f, 105 / 255f);
 	}
 	
 	public static Color gold() {
-		return new Color(255, 215, 0);
+		return new Color(1f, 215 / 255f, 0f);
 	}
 	
 	public static Color gray() {
-		return new Color(128, 128, 128);
+		return new Color(128 / 255f, 128 / 255f, 128 / 255f);
 	}
 	
 	public static Color lightBlue() {
-		return new Color(173, 216, 230);
+		return new Color(173 / 255f, 216 / 255f, 230 / 255f);
 	}
 	
 	public static Color lightCyan() {
-		return new Color(224, 255, 255);
+		return new Color(224 / 255f, 1f, 1f);
 	}
 	
 	public static Color lightGray() {
-		return new Color(211, 211, 211);
+		return new Color(211 / 255f, 211 / 255f, 211 / 255f);
 	}
 	
 	public static Color lightGreen() {
-		return new Color(144, 238, 144);
+		return new Color(144 / 255f, 238 / 255f, 144 / 255f);
 	}
 	
 	public static Color lightYellow() {
-		return new Color(255, 255, 224);
+		return new Color(1f, 1f, 224 / 255f);
 	}
 	
 	public static Color lime() {
-		return new Color(0, 255, 0);
+		return new Color(0f, 1f, 0f);
 	}
 	
 	public static Color magenta() {
-		return new Color(255, 0, 255);
+		return new Color(1f, 0f, 1f);
 	}
 	
 	public static Color maroon() {
-		return new Color(128, 0, 0);
+		return new Color(128 / 255f, 0f, 0f);
 	}
 	
 	public static Color mediumBlue() {
-		return new Color(0, 0, 205);
+		return new Color(0f, 0f, 205 / 255f);
 	}
 	
 	public static Color mintCream() {
-		return new Color(245, 255, 250);
+		return new Color(245 / 255f, 1f, 250 / 255f);
 	}
 	
 	public static Color navy() {
-		return new Color(0, 0, 128);
+		return new Color(0f, 0f, 128 / 255f);
 	}
 	
 	public static Color olive() {
-		return new Color(128, 128, 0);
+		return new Color(128 / 255f, 128 / 255f, 0f);
 	}
 	
 	public static Color orange() {
-		return new Color(255, 165, 0);
+		return new Color(1f, 165 / 255f, 0f);
 	}
 	
 	public static Color orangeRed() {
-		return new Color(255, 69, 0);
+		return new Color(1f, 69 / 255f, 0f);
 	}
 	
 	public static Color pink() {
-		return new Color(255, 192, 203);
+		return new Color(1f, 192 / 255f, 203 / 255f);
 	}
 	
 	public static Color purple() {
-		return new Color(128, 0, 128);
+		return new Color(128 / 255f, 0f, 128 / 255f);
 	}
 	
 	public static Color rebeccaPurple() {
-		return new Color(102, 51, 153);
+		return new Color(102 / 255f, 51 / 255f, 153 / 255f);
 	}
 	
 	public static Color silver() {
-		return new Color(192, 192, 192);
+		return new Color(192 / 255f, 192 / 255f, 192 / 255f);
 	}
 	
 	public static Color skyBlue() {
-		return new Color(135, 206, 235);
+		return new Color(135 / 255f, 206 / 255f, 235 / 255f);
 	}
 	
 	public static Color springGreen() {
-		return new Color(0, 255, 127);
+		return new Color(0f, 1f, 127 / 255f);
 	}
 	
 	public static Color teal() {
-		return new Color(0, 128, 128);
+		return new Color(0f, 128 / 255f, 128 / 255f);
 	}
 	
 	public static Color tomato() {
-		return new Color(255, 99, 71);
+		return new Color(1f, 99 / 255f, 71 / 255f);
 	}
 	
 	public static Color turquoise() {
-		return new Color(64, 224, 208);
+		return new Color(64 / 255f, 224 / 255f, 208 / 255f);
 	}
 	
 	public static Color violet() {
-		return new Color(238, 130, 238);
+		return new Color(238 / 255f, 130 / 255f, 238 / 255f);
 	}
 	
 	public static Color whiteSmoke() {
-		return new Color(245, 245, 245);
+		return new Color(245 / 255f, 245 / 255f, 245 / 255f);
 	}
 	
 	public static Color yellow() {
-		return new Color(255, 255, 0);
+		return new Color(1f, 1f, 0f);
 	}
 	
 }

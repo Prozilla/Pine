@@ -21,8 +21,7 @@ public final class FontPool extends AssetPool<Font> implements MultiAssetLoader<
 				return fail(path, NOT_FOUND_ERROR);
 			}
 			
-			font = new Font(stream);
-			font.path = path;
+			font = new Font(stream, path);
 		} catch (IOException e) {
 			return fail(path, e);
 		}
