@@ -341,12 +341,12 @@ public class HTMLParser extends SequentialParser<NodePrefab> {
 			return Collections.emptySet();
 		}
 		String[] keywords = relAttribute.toLowerCase().split("\\s+");
-		return new HashSet<>(Arrays.asList(keywords));
+		return new LinkedHashSet<>(Arrays.asList(keywords));
 	}
 	
 	private void addStyleSheet(StyleSheet styleSheet) {
 		if (styleSheets == null) {
-			styleSheets = new HashSet<>();
+			styleSheets = new LinkedHashSet<>();
 		}
 		styleSheets.add(styleSheet);
 	}

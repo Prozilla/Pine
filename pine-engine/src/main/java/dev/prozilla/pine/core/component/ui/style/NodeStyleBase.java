@@ -37,21 +37,24 @@ public abstract class NodeStyleBase extends Component {
 	}
 	
 	public void applyStyleSheet(StyleSheet styleSheet) {
-		if (styleSheets.add(styleSheet)) {
-			node.updateHierarchy();
-			for (Node pseudoElement : node.pseudoElements.values()) {
-				pseudoElement.addStyleSheet(styleSheet);
-			}
-			for (Node childNode : node.children) {
-				childNode.addStyleSheet(styleSheet);
-			}
-			for (NodeStyleBase nodeStyle : getComponents(NodeStyleBase.class)) {
-				if (nodeStyle != this) {
-					nodeStyle.applyStyleSheet(styleSheet);
-				}
-			}
-			createProperties();
+		if (!styleSheets.add(styleSheet)) {
+			return;
 		}
+		
+		styleSheet.hold();
+		node.updateHierarchy();
+		for (Node pseudoElement : node.pseudoElements.values()) {
+			pseudoElement.addStyleSheet(styleSheet);
+		}
+		for (Node childNode : node.children) {
+			childNode.addStyleSheet(styleSheet);
+		}
+		for (NodeStyleBase nodeStyle : getComponents(NodeStyleBase.class)) {
+			if (nodeStyle != this) {
+				nodeStyle.applyStyleSheet(styleSheet);
+			}
+		}
+		createProperties();
 	}
 	
 	protected abstract void createProperties();
@@ -62,6 +65,15 @@ public abstract class NodeStyleBase extends Component {
 			newProperty.invalidate();
 		}
 		return newProperty;
+	}
+	
+	@Override
+	public void destroy() {
+		super.destroy();
+		for (StyleSheet styleSheet : styleSheets) {
+			styleSheet.drop();
+		}
+		styleSheets.clear();
 	}
 	
 }

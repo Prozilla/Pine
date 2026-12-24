@@ -25,6 +25,7 @@ import dev.prozilla.pine.core.entity.prefab.ui.NodeRootPrefab;
 import dev.prozilla.pine.core.entity.prefab.ui.dev.DebugInfoPrefab;
 import dev.prozilla.pine.core.entity.prefab.ui.dev.DevConsolePrefab;
 import dev.prozilla.pine.core.rendering.Renderer;
+import dev.prozilla.pine.core.state.ApplicationState;
 import dev.prozilla.pine.core.state.input.Key;
 import dev.prozilla.pine.core.system.SystemBase;
 import dev.prozilla.pine.core.system.SystemBuilder;
@@ -415,7 +416,9 @@ public class Scene implements Initializable, InputHandler, Updatable, Renderable
 		devConsole = null;
 		debugInfo = null;
 		sunLightCollector = null;
-		clearAssets();
+		if (!application.isState(ApplicationState.RELOADING)) {
+			clearAssets();
+		}
 		
 		reset();
 	}

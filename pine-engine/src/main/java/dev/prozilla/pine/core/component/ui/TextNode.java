@@ -1,5 +1,6 @@
 package dev.prozilla.pine.core.component.ui;
 
+import dev.prozilla.pine.common.Holdable;
 import dev.prozilla.pine.common.asset.pool.AssetPools;
 import dev.prozilla.pine.common.asset.text.Font;
 import dev.prozilla.pine.common.math.dimension.Dimension;
@@ -57,7 +58,7 @@ public class TextNode extends Component {
 		if (Objects.equals(this.font, font)) {
 			return;
 		}
-		this.font = font;
+		this.font = Holdable.swap(this.font, font);
 		calculateSize();
 	}
 	
@@ -118,6 +119,12 @@ public class TextNode extends Component {
 	
 	public float getOffsetY() {
 		return offset != null ? offset.y : 0;
+	}
+	
+	@Override
+	public void destroy() {
+		super.destroy();
+		font = Holdable.drop(font);
 	}
 	
 }

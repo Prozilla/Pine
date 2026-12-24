@@ -1,6 +1,9 @@
 package dev.prozilla.pine.common.asset.pool;
 
+import dev.prozilla.pine.common.asset.Asset;
 import dev.prozilla.pine.common.logging.Logger;
+
+import java.util.*;
 
 /**
  * Contains asset pools that manage assets efficiently,
@@ -22,20 +25,68 @@ public final class AssetPools {
 	public static final DirectoryWatcherPool directoryWatchers = new DirectoryWatcherPool();
 	public static final ModelPool models = new ModelPool();
 	
+	private static final AssetPool<?>[] pools = new AssetPool[] {
+		images,
+		textures,
+		cubemaps,
+		fonts,
+		styleSheets,
+		views,
+		audioSources,
+		shaders,
+		directoryWatchers,
+		models
+	};
+	
+	private static final Set<Asset> heldAssets = new HashSet<>();
+	
+	public static void holdAssets() {
+		Set<Asset> previousAssets = null;
+		if (!heldAssets.isEmpty()) {
+			// Store previously held assets so they don't get held twice
+			previousAssets = new HashSet<>(heldAssets);
+			heldAssets.clear();
+		}
+		
+		getAssets(heldAssets);
+		for (Asset asset : heldAssets) {
+			asset.hold();
+		}
+		
+		if (previousAssets != null) {
+			for (Asset asset : previousAssets) {
+				asset.drop();
+			}
+		}
+	}
+	
+	public static void dropAssets() {
+		for (Asset asset : heldAssets) {
+			asset.drop();
+		}
+		heldAssets.clear();
+	}
+	
+	public static List<? super Asset> getAssets() {
+		ArrayList<Asset> assets = new ArrayList<>();
+		getAssets(assets);
+		return assets;
+	}
+	
+	public static void getAssets(Collection<? super Asset> out) {
+		for (AssetPool<?> pool : pools) {
+			pool.getAssets(out);
+		}
+	}
+	
 	/**
 	 * Clears all asset pools.
 	 */
 	public static void clear() {
-		images.destroy();
-		textures.destroy();
-		cubemaps.destroy();
-		fonts.destroy();
-		styleSheets.destroy();
-		views.destroy();
-		audioSources.destroy();
-		shaders.destroy();
-		directoryWatchers.destroy();
-		models.destroy();
+		for (AssetPool<?> pool : pools) {
+			pool.destroy();
+		}
+		heldAssets.clear();
 	}
 	
 	/**

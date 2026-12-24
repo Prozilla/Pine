@@ -25,6 +25,17 @@ public enum ApplicationState implements State<Application> {
 			ApplicationState.logStatus(application, "Loaded application");
 		}
 	},
+	RELOADING {
+		@Override
+		public void onEnter(Application application) {
+			ApplicationState.logStatus(application, "Reloading application");
+		}
+		
+		@Override
+		public void onExit(Application application) {
+			ApplicationState.logStatus(application, "Reloaded application");
+		}
+	},
 	RUNNING,
 	PAUSED {
 		@Override

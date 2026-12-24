@@ -493,10 +493,10 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 			modManager.destroy();
 			localStorage.destroy();
 			
-			// Reset resources
+			// Destroy assets
 			AssetPools.clear();
 			
-			// Destroy window and release callbacks
+			// Destroy window and scene
 			window.destroy();
 			if (applicationManager != null) {
 				applicationManager.onDestroy();
@@ -546,6 +546,7 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 	 */
 	public void reloadScene() {
 		Scene scene = currentScene;
+		stateMachine.changeState(ApplicationState.RELOADING);
 		unloadScene();
 		loadScene(scene);
 	}
@@ -581,7 +582,9 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		}
 		
 		currentScene = scene;
-		stateMachine.changeState(ApplicationState.LOADING);
+		if (!stateMachine.isState(ApplicationState.RELOADING)) {
+			stateMachine.changeState(ApplicationState.LOADING);
+		}
 		
 		if (currentScene != null && !currentScene.initialized) {
 			try {
@@ -591,6 +594,8 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 				logger.error("Failed to initialize scene", e);
 			}
 		}
+		
+		AssetPools.dropAssets();
 		
 		// Make sure game is resumed when new scene is loaded
 		resume();
@@ -607,7 +612,11 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 		}
 		
 		logger.log("Unloading scene: " + currentScene.name);
-		stateMachine.changeState(ApplicationState.LOADING);
+		if (!stateMachine.isState(ApplicationState.RELOADING)) {
+			stateMachine.changeState(ApplicationState.LOADING);
+		}
+		
+		AssetPools.holdAssets();
 		
 		if (currentScene.loaded) {
 			currentScene.destroy();
@@ -632,7 +641,7 @@ public class Application implements Initializable, InputHandler, Updatable, Rend
 	}
 	
 	public boolean isLoading() {
-		return stateMachine.isState(ApplicationState.LOADING);
+		return stateMachine.isState(ApplicationState.LOADING) || stateMachine.isState(ApplicationState.RELOADING);
 	}
 	
 	public boolean isPaused() {

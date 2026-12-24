@@ -1,5 +1,6 @@
 package dev.prozilla.pine.core.rendering;
 
+import dev.prozilla.pine.common.Holdable;
 import dev.prozilla.pine.common.asset.image.TextureAsset;
 import dev.prozilla.pine.common.asset.text.Font;
 import dev.prozilla.pine.common.lifecycle.Destructible;
@@ -156,6 +157,7 @@ public class Renderer implements Initializable, Destructible {
 	
 	private void createFont() {
 		defaultFont = new Font();
+		defaultFont.hold();
 	}
 	
 	private void reset() {
@@ -935,7 +937,7 @@ public class Renderer implements Initializable, Destructible {
 		Destructible.destroy(vertexArrayObject, vertexBufferObject, frameBufferObject, shadowBuffer);
 		
 		// Dispose of fonts
-		Destructible.destroy(defaultFont);
+		defaultFont = Holdable.drop(defaultFont);
 	}
 	
 	private void setupBuffers() {

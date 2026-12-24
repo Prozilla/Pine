@@ -8,9 +8,7 @@ import dev.prozilla.pine.common.system.PathUtils;
 import dev.prozilla.pine.common.util.checks.Checks;
 import org.jetbrains.annotations.Contract;
 
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Base class for pools of assets.
@@ -163,8 +161,17 @@ public abstract class AssetPool<T extends Asset> implements Destructible {
 	 * Returns the assets stored in this pool.
 	 * @return The assets stored in this pool.
 	 */
-	protected final Collection<T> getAssets() {
-		return pool.values();
+	public List<T> getAssets() {
+		List<T> assets = new ArrayList<>(pool.size());
+		getAssets(assets);
+		return assets;
+	}
+	
+	/**
+	 * Adds all assets stored in this pool to the given list.
+	 */
+	public void getAssets(Collection<? super T> out) {
+		out.addAll(pool.values());
 	}
 	
 	/**

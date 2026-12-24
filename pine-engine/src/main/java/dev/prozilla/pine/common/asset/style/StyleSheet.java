@@ -1,5 +1,6 @@
 package dev.prozilla.pine.common.asset.style;
 
+import dev.prozilla.pine.common.Holdable;
 import dev.prozilla.pine.common.Printable;
 import dev.prozilla.pine.common.Transceivable;
 import dev.prozilla.pine.common.asset.TextAsset;
@@ -43,7 +44,7 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	
 	private static final Map<Key, StyleSheet> CACHE = new HashMap<>();
 	
-	public static final StyleSheet DEFAULT = createDefault();
+	public static final StyleSheet DEFAULT = new Default();
 	public static final String DEFAULT_FONT_FAMILY = "default";
 	
 	public StyleSheet() {
@@ -58,21 +59,13 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	}
 	
 	public <T> void addRule(Selector selector, StyledPropertyKey<T> key, T value) {
-		addRule(selector, key, value, false);
-	}
-	
-	protected <T> void addDefaultRule(Selector selector, StyledPropertyKey<T> key, T value) {
-		addRule(selector, key, value, true);
+		addRule(key, new StyleRule<>(selector, value, isDefault()));
 	}
 	
 	public <P, T> void addPartialRule(Selector selector, StyledPropertyLonghand<P, T> longhand, P partialValue) {
 		StyledPropertyKey<T> key = longhand.getKey();
-		StyleRule<T> rule = new PartialStyleRule<>(selector, longhand, partialValue, false);
+		StyleRule<T> rule = new PartialStyleRule<>(selector, longhand, partialValue, isDefault());
 		addRule(key, rule);
-	}
-	
-	protected <T> void addRule(Selector selector, StyledPropertyKey<T> key, T value, boolean isDefault) {
-		addRule(key, new StyleRule<>(selector, value, isDefault));
 	}
 	
 	protected <T> void addRule(StyledPropertyKey<T> key, StyleRule<T> rule) {
@@ -82,18 +75,14 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	}
 	
 	public void addTransition(Selector selector, StyledPropertyKey<?> key, AnimationCurve value) {
-		addTransition(selector, key, value, false);
-	}
-	
-	protected void addDefaultTransition(Selector selector, StyledPropertyKey<?> key, AnimationCurve value) {
-		addTransition(selector, key, value, true);
-	}
-	
-	protected void addTransition(Selector selector, StyledPropertyKey<?> key, AnimationCurve value, boolean isDefault) {
-		StyleRule<AnimationCurve> transitionRule = new StyleRule<>(selector, value, isDefault);
+		StyleRule<AnimationCurve> transitionRule = new StyleRule<>(selector, value, isDefault());
 		Style<?, ?> style = getStyle(key, true);
 		style.addTransitionRule(transitionRule);
 		invalidateCached(this);
+	}
+	
+	protected boolean isDefault() {
+		return false;
 	}
 	
 	public <T, A extends AdaptiveProperty<T, ?>> void setDefaultValue(StyledPropertyKey<T> key, A defaultValue) {
@@ -105,11 +94,22 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	}
 	
 	public void addFontFamily(String name, Font font) {
-		fontFamilies.put(name, font);
+		Font previousFont = fontFamilies.put(name, font);
+		Holdable.hold(font);
+		Holdable.drop(previousFont);
 	}
 	
 	public Font getFontFamily(String name) {
 		return fontFamilies.get(name);
+	}
+	
+	public boolean removeFontFamily(String name) {
+		Font font = fontFamilies.remove(name);
+		if (font != null) {
+			font.drop();
+			return true;
+		}
+		return false;
 	}
 	
 	@Contract("_ -> new")
@@ -356,6 +356,10 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 	public void destroy() {
 		AssetPools.styleSheets.remove(this);
 		reset();
+		for (Font font : fontFamilies.values()) {
+			font.drop();
+		}
+		fontFamilies.clear();
 	}
 	
 	public void reset() {
@@ -499,68 +503,82 @@ public class StyleSheet implements Printable, TextAsset, Transceivable<StyleShee
 		return merged;
 	}
 	
-	private static StyleSheet createDefault() {
-		StyleSheet styleSheet = new StyleSheet();
+	private static final class Default extends StyleSheet {
 		
-		// Colors
-		Color buttonText = new Color(0, 0, 0);
-		Color buttonFace = new Color(233, 233, 237);
-		Color buttonHoverFace = new Color(208, 208, 215);
-		Color buttonBorder = new Color(143, 143, 157);
-		Color buttonBorderHover = new Color(103, 103, 116);
-		Color accentColor = new Color(0, 96, 223);
-		Color fieldColor = new Color(255, 255, 255);
-		Color fieldText = new Color(0, 0, 0);
+		private Default() {
+			// Colors
+			Color buttonText = new Color(0, 0, 0);
+			Color buttonFace = new Color(233, 233, 237);
+			Color buttonHoverFace = new Color(208, 208, 215);
+			Color buttonBorder = new Color(143, 143, 157);
+			Color buttonBorderHover = new Color(103, 103, 116);
+			Color accentColor = new Color(0, 96, 223);
+			Color fieldColor = new Color(255, 255, 255);
+			Color fieldText = new Color(0, 0, 0);
+			
+			// Selectors
+			SelectorList text = new SelectorList(TypeSelector.P, TypeSelector.H1, TypeSelector.H2, TypeSelector.H3, TypeSelector.H4, TypeSelector.H5, TypeSelector.H6);
+			
+			addRule(Selector.UNIVERSAL, StyledPropertyKey.COLOR, Color.white());
+			
+			// Text
+			addRule(TypeSelector.P, StyledPropertyKey.MARGIN, new QuadDimension(Dimension.zero(), new Dimension(1, Unit.ELEMENT_SIZE)));
+			addRule(text, StyledPropertyKey.CURSOR, CursorType.TEXT);
+			addRule(TypeSelector.P, StyledPropertyKey.FONT_SIZE, new Dimension(1, Unit.ELEMENT_SIZE));
+			addRule(TypeSelector.H1, StyledPropertyKey.FONT_SIZE, new Dimension(2.5f, Unit.ELEMENT_SIZE));
+			addRule(TypeSelector.H2, StyledPropertyKey.FONT_SIZE, new Dimension(2.25f, Unit.ELEMENT_SIZE));
+			addRule(TypeSelector.H3, StyledPropertyKey.FONT_SIZE, new Dimension(2f, Unit.ELEMENT_SIZE));
+			addRule(TypeSelector.H4, StyledPropertyKey.FONT_SIZE, new Dimension(1.75f, Unit.ELEMENT_SIZE));
+			addRule(TypeSelector.H5, StyledPropertyKey.FONT_SIZE, new Dimension(1.5f, Unit.ELEMENT_SIZE));
+			addRule(TypeSelector.H6, StyledPropertyKey.FONT_SIZE, new Dimension(1.25f, Unit.ELEMENT_SIZE));
+			
+			// Input
+			addRule(TypeSelector.INPUT, StyledPropertyKey.PADDING, new QuadDimension(new Dimension(1), new Dimension(4)));
+			addRule(TypeSelector.INPUT, StyledPropertyKey.COLOR, fieldText);
+			addRule(TypeSelector.INPUT, StyledPropertyKey.BACKGROUND_COLOR, fieldColor);
+			addRule(TypeSelector.INPUT, StyledPropertyKey.WIDTH,  new Dimension(160));
+			addRule(TypeSelector.INPUT, StyledPropertyKey.HEIGHT,  new Dimension(16));
+			addRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_WIDTH, new Dimension(2));
+			addRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_STYLE, LineStyle.SOLID);
+			addRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_COLOR, accentColor);
+			
+			addRule(new CompoundSelector(TypeSelector.INPUT, new AttributeSelector(Node.TYPE_ATTRIBUTE, "text")), StyledPropertyKey.CURSOR, CursorType.TEXT);
+			addRule(PseudoElementSelector.PLACEHOLDER, StyledPropertyKey.COLOR, new Color(0, 0, 0, 0.5f));
+			
+			addRule(new CompoundSelector(TypeSelector.INPUT, new AttributeSelector(Node.TYPE_ATTRIBUTE, "range")), StyledPropertyKey.BACKGROUND_COLOR, Color.transparent());
+			addRule(PseudoElementSelector.RANGE_TRACK, StyledPropertyKey.BACKGROUND_COLOR, buttonFace);
+			addRule(PseudoElementSelector.RANGE_PROGRESS, StyledPropertyKey.BACKGROUND_COLOR, accentColor);
+			addRule(PseudoElementSelector.RANGE_THUMB, StyledPropertyKey.BACKGROUND_COLOR, buttonText);
+			
+			// Buttons
+			addRule(TypeSelector.BUTTON, StyledPropertyKey.PADDING, new QuadDimension(new Dimension(1), new Dimension(4)));
+			addRule(TypeSelector.BUTTON, StyledPropertyKey.COLOR, buttonText);
+			addRule(TypeSelector.BUTTON, StyledPropertyKey.BACKGROUND_COLOR, buttonFace);
+			addRule(TypeSelector.BUTTON, StyledPropertyKey.BORDER_COLOR, buttonBorder);
+			addRule(TypeSelector.BUTTON, StyledPropertyKey.BORDER_STYLE, LineStyle.SOLID);
+			addRule(TypeSelector.BUTTON, StyledPropertyKey.BORDER_WIDTH, new Dimension(2));
+			addRule(TypeSelector.BUTTON, StyledPropertyKey.CURSOR, CursorType.POINTER);
+			addRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.HOVER), StyledPropertyKey.BACKGROUND_COLOR, buttonHoverFace);
+			addRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.HOVER), StyledPropertyKey.BORDER_COLOR, buttonBorderHover);
+			addRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_WIDTH, new Dimension(2));
+			addRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_STYLE, LineStyle.SOLID);
+			addRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_COLOR, accentColor);
+		}
 		
-		// Selectors
-		SelectorList text = new SelectorList(TypeSelector.P, TypeSelector.H1, TypeSelector.H2, TypeSelector.H3, TypeSelector.H4, TypeSelector.H5, TypeSelector.H6);
+		@Override
+		protected boolean isDefault() {
+			return true;
+		}
 		
-		styleSheet.addDefaultRule(Selector.UNIVERSAL, StyledPropertyKey.COLOR, Color.white());
+		@Override
+		public void drop() {}
 		
-		// Text
-		styleSheet.addDefaultRule(TypeSelector.P, StyledPropertyKey.MARGIN, new QuadDimension(Dimension.zero(), new Dimension(1, Unit.ELEMENT_SIZE)));
-		styleSheet.addDefaultRule(text, StyledPropertyKey.CURSOR, CursorType.TEXT);
-		styleSheet.addDefaultRule(TypeSelector.P, StyledPropertyKey.FONT_SIZE, new Dimension(1, Unit.ELEMENT_SIZE));
-		styleSheet.addDefaultRule(TypeSelector.H1, StyledPropertyKey.FONT_SIZE, new Dimension(2.5f, Unit.ELEMENT_SIZE));
-		styleSheet.addDefaultRule(TypeSelector.H2, StyledPropertyKey.FONT_SIZE, new Dimension(2.25f, Unit.ELEMENT_SIZE));
-		styleSheet.addDefaultRule(TypeSelector.H3, StyledPropertyKey.FONT_SIZE, new Dimension(2f, Unit.ELEMENT_SIZE));
-		styleSheet.addDefaultRule(TypeSelector.H4, StyledPropertyKey.FONT_SIZE, new Dimension(1.75f, Unit.ELEMENT_SIZE));
-		styleSheet.addDefaultRule(TypeSelector.H5, StyledPropertyKey.FONT_SIZE, new Dimension(1.5f, Unit.ELEMENT_SIZE));
-		styleSheet.addDefaultRule(TypeSelector.H6, StyledPropertyKey.FONT_SIZE, new Dimension(1.25f, Unit.ELEMENT_SIZE));
+		@Override
+		public void hold() {}
 		
-		// Input
-		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.PADDING, new QuadDimension(new Dimension(1), new Dimension(4)));
-		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.COLOR, fieldText);
-		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.BACKGROUND_COLOR, fieldColor);
-		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.WIDTH,  new Dimension(160));
-		styleSheet.addDefaultRule(TypeSelector.INPUT, StyledPropertyKey.HEIGHT,  new Dimension(16));
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_WIDTH, new Dimension(2));
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_STYLE, LineStyle.SOLID);
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_COLOR, accentColor);
+		@Override
+		public void destroy() {}
 		
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, new AttributeSelector(Node.TYPE_ATTRIBUTE, "text")), StyledPropertyKey.CURSOR, CursorType.TEXT);
-		styleSheet.addDefaultRule(PseudoElementSelector.PLACEHOLDER, StyledPropertyKey.COLOR, new Color(0, 0, 0, 0.5f));
-
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.INPUT, new AttributeSelector(Node.TYPE_ATTRIBUTE, "range")), StyledPropertyKey.BACKGROUND_COLOR, Color.transparent());
-		styleSheet.addDefaultRule(PseudoElementSelector.RANGE_TRACK, StyledPropertyKey.BACKGROUND_COLOR, buttonFace);
-		styleSheet.addDefaultRule(PseudoElementSelector.RANGE_PROGRESS, StyledPropertyKey.BACKGROUND_COLOR, accentColor);
-		styleSheet.addDefaultRule(PseudoElementSelector.RANGE_THUMB, StyledPropertyKey.BACKGROUND_COLOR, buttonText);
-		
-		// Buttons
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.PADDING, new QuadDimension(new Dimension(1), new Dimension(4)));
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.COLOR, buttonText);
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.BACKGROUND_COLOR, buttonFace);
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.BORDER_COLOR, buttonBorder);
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.BORDER_STYLE, LineStyle.SOLID);
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.BORDER_WIDTH, new Dimension(2));
-		styleSheet.addDefaultRule(TypeSelector.BUTTON, StyledPropertyKey.CURSOR, CursorType.POINTER);
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.HOVER), StyledPropertyKey.BACKGROUND_COLOR, buttonHoverFace);
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.HOVER), StyledPropertyKey.BORDER_COLOR, buttonBorderHover);
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_WIDTH, new Dimension(2));
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_STYLE, LineStyle.SOLID);
-		styleSheet.addDefaultRule(new CompoundSelector(TypeSelector.BUTTON, ModifierSelector.FOCUS_VISIBLE), StyledPropertyKey.OUTLINE_COLOR, accentColor);
-		
-		return styleSheet;
 	}
 	
 	private static final class Key {

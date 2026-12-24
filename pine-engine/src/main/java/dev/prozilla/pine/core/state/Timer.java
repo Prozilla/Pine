@@ -21,7 +21,6 @@ public class Timer implements Initializable {
 	private double previousLoopTime;
 	private float currentLoopTime;
 	
-	private double elapsedTime;
 	/** Total time elapsed since GLFW was initialized in seconds, affected by <code>timeScale</code>.  */
 	private float scaledElapsedTime;
 	/** The scale at which time passes. */
@@ -208,6 +207,12 @@ public class Timer implements Initializable {
 		return randomInterval;
 	}
 	
+	public FixedTimeout startFixedTimeout(Callback callback, int frames) {
+		FixedTimeout timeout = new FixedTimeout(this, callback, frames);
+		timedActions.add(timeout);
+		return timeout;
+	}
+	
 	public void stopInterval(Interval interval) {
 		stopTimedAction(interval);
 	}
@@ -266,10 +271,14 @@ public class Timer implements Initializable {
 		public void update(float deltaTime) {
 			super.update(deltaTime);
 			
-			if (elapsed_time >= delay) {
+			if (shouldExecute()) {
 				execute();
 				destroy();
 			}
+		}
+		
+		protected boolean shouldExecute() {
+			return elapsed_time >= delay;
 		}
 		
 		@Override
@@ -279,19 +288,48 @@ public class Timer implements Initializable {
 		
 	}
 	
+	public static class FixedTimeout extends Timeout {
+		
+		private int remainingFrames;
+		
+		protected FixedTimeout(Timer timer, Callback callback, int frames) {
+			super(timer, callback, 0, false);
+			this.remainingFrames = frames + 1;
+		}
+		
+		@Override
+		public void update(float deltaTime) {
+			remainingFrames--;
+			super.update(deltaTime);
+		}
+		
+		@Override
+		protected boolean shouldExecute() {
+			return remainingFrames <= 0;
+		}
+		
+	}
+	
 	public static class Interval extends TimedAction {
+		
+		private boolean isStopped;
 		
 		protected Interval(Timer timer, Callback callback, float delay, boolean applyTimeScale) {
 			super(timer, callback, delay, applyTimeScale);
+			isStopped = false;
 		}
 		
 		@Override
 		public void update(float deltaTime) {
 			super.update(deltaTime);
 			
-			// If more time has passed than the delay of this interval, the action needs to be executed multiple times
-			while (elapsed_time >= delay) {
+			if (delay <= 0) {
 				execute();
+			} else {
+				// If more time has passed than the delay of this interval, the action needs to be executed multiple times
+				while (elapsed_time >= delay && !isStopped) {
+					execute();
+				}
 			}
 		}
 		
@@ -304,6 +342,7 @@ public class Timer implements Initializable {
 		@Override
 		public void destroy() {
 			timer.stopInterval(this);
+			isStopped = true;
 		}
 		
 	}
